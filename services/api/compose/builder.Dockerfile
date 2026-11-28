@@ -17,6 +17,7 @@ COPY --from=common config/maven config/maven
 COPY .tmp .tmp
 
 RUN --mount=type=cache,target=/root/.m2,rw \
+    cp -f ./.tmp/application-dsp.yml ./genshin-map-config/src/main/resources-${BUILD_PROFILE}/application-dsp-${BUILD_PROFILE}.yml && \
     cp -f ./.tmp/application-datasource.yml ./genshin-map-config/src/main/resources-${BUILD_PROFILE}/application-datasource-${BUILD_PROFILE}.yml && \
     cp -f ./.tmp/application-image.yml ./genshin-map-config/src/main/resources-${BUILD_PROFILE}/application-image-${BUILD_PROFILE}.yml && \
     cp -f ./.tmp/application-websocket.yml ./genshin-map-config/src/main/resources-${BUILD_PROFILE}/application-websocket-${BUILD_PROFILE}.yml && \
