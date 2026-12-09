@@ -2,7 +2,7 @@ include:
   - ../_network/network.yaml
 
 services:
-  # Main services
+  # 主服务
   alist:
     container_name: gsapi-alist
     hostname: gsapi-alist
@@ -29,7 +29,7 @@ services:
       retries: 3
       start_period: 2m
 
-  # Initialization services
+  # 初始化服务
   alist-init:
     container_name: gsapi-alist-init
     hostname: gsapi-alist-init

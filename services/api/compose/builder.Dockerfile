@@ -1,4 +1,4 @@
-# Builder
+# 构建阶段
 FROM maven:3-eclipse-temurin-11 AS builder
 
 WORKDIR /data

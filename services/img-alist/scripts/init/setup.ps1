@@ -6,7 +6,7 @@ $LOCK_FILE = -Join ($DATA_DIR, "/initialized.lock");
 
 $Global:ALIST_TOKEN = $null;
 
-# Utility functions
+# 工具函数
 function Check-Lock {
     $hasLock = Test-Path -Path "${LOCK_FILE}";
     return $hasLock;
@@ -127,7 +127,7 @@ function ConvertTo-Integer {
     }
 }
 
-# Process steps
+# 流程步骤
 function Step-Login {
     $loginRes = Fetch-Api Post "api/auth/login/hash" -Body @{
         username = "admin"
@@ -181,7 +181,7 @@ function Step-AddStorage {
     };
 }
 
-# Main process
+# 主流程
 Pass-Lock;
 Step-Login;
 Step-AddUser;

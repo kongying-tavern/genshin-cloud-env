@@ -40,7 +40,7 @@ fn get_help_commands
         end
     end
 
-    # Printable rows own their values; the parsed config can be released here.
+    # 可打印行已各自持有取值，解析出的配置可以在这里释放
     release --recursive ${config}
     return ${lines}
 end

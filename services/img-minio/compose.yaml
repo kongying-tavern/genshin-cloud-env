@@ -2,7 +2,7 @@ include:
   - ../_network/network.yaml
 
 services:
-  # Main services
+  # 主服务
   redis:
     container_name: gsapi-redis
     hostname: gsapi-redis
@@ -72,7 +72,7 @@ services:
       MODE: ${MINIO_IMG2WEBP_MODE:-0}
     restart: always
 
-  # Initialization services
+  # 初始化服务
   minio-init:
     container_name: gsapi-minio-init
     hostname: gsapi-minio-init
