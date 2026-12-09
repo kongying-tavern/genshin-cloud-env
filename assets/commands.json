@@ -33,14 +33,5 @@
       { "task": "img-minio-proxy-up", "desc": "MinIO Proxy: Startup" },
       { "task": "img-minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
     ]
-  },
-  {
-    "task": "img-alist",
-    "desc": "AList: Build & Startup",
-    "children": [
-      { "task": "img-alist-build", "desc": "AList: Build" },
-      { "task": "img-alist-up", "desc": "AList: Startup" },
-      { "task": "img-alist-down", "desc": "AList: Shutdown" }
-    ]
   }
 ]
