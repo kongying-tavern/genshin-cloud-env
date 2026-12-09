@@ -45,11 +45,8 @@ cp .env.example .env
     │   ├── scripts/    #     脚本
     │   ├── src/        #     代码
     │   └── tests/      #     相关测试
-    ├── minio-proxy/    #   MinIO 图片代理服务
-    │   ├── compose/    #     Docker Compose 相关
-    │   ├── config/     #     配置
-    │   └── tests/      #     相关测试
-    └── img-alist/      #   AList 相关服务
+    └── minio-proxy/    #   MinIO 图片代理服务
         ├── compose/    #     Docker Compose 相关
-        └── scripts/    #     脚本
+        ├── config/     #     配置
+        └── tests/      #     相关测试
 ```

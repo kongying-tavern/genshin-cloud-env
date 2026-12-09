@@ -190,54 +190,6 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml
 '''
 
 # ============================================================
-# AList
-# ============================================================
-[tasks.img-alist]
-dependencies = [
-    { name = "img-alist-build" },
-    { name = "img-alist-up" }
-]
-
-[tasks.img-alist-build]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-alist/compose.yaml"
-'''
-
-[tasks.img-alist-up]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-alist/compose.yaml"
-'''
-
-[tasks.img-alist-down]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-alist/compose.yaml"
-'''
-
-# ============================================================
 # 帮助
 # ============================================================
 [tasks.help]
