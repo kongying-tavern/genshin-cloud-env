@@ -1,11 +1,11 @@
 # ============================================================
-# Default
+# 默认
 # ============================================================
 [tasks.default]
 alias = "help"
 
 # ============================================================
-# Data environment
+# 数据环境
 # ============================================================
 [tasks.dataenv]
 dependencies = [
@@ -142,7 +142,7 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
 '''
 
 # ============================================================
-# MinIO proxy
+# MinIO 代理
 # ============================================================
 [tasks.img-minio-proxy]
 dependencies = [
@@ -238,7 +238,7 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-alist/compose.yaml"
 '''
 
 # ============================================================
-# Help
+# 帮助
 # ============================================================
 [tasks.help]
 script = '''
@@ -246,11 +246,11 @@ script = '''
 !include_files  ./helpers/env.ds ./helpers/help.ds
 prepare_envvars
 
-## Start script
+## 启动脚本
 banner = readfile ./assets/banner.txt
 echo ${banner}
 
-# Generate commands
+# 生成命令列表
 lines = get_help_commands
 
 env_file = get_env ENV_FILE

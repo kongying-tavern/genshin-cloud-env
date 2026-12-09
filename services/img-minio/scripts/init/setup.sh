@@ -4,7 +4,7 @@ BASE_DIR=/data
 DATA_DIR=${BASE_DIR}/record
 LOCK_FILE=${DATA_DIR}/initialized.lock
 
-# Initialization steps
+# 初始化步骤
 function step_init_minio () {
   mc alias set minio http://minio:9000 "${MINIO_ROOT_USERNAME}" "${MINIO_ROOT_PASSWORD}"
   mc admin user svcacct add \
@@ -38,7 +38,7 @@ function step_add_img2webp_trigger () {
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .png --event put
 }
 
-# Main processes
+# 主流程
 function turn_off_history () {
   set +o history
 }
@@ -56,7 +56,7 @@ function post_initialize () {
   touch "${LOCK_FILE}"
 }
 
-# Executor
+# 执行入口
 if [ ! -f "$LOCK_FILE" ]; then
   turn_off_history
   do_initialize

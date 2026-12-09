@@ -59,7 +59,7 @@ function _DNS_RESOLVER.resolve(hostname)
     -- 3. 提取 IPv4 地址
     local ip = nil
     for _, ans in ipairs(answers) do
-        -- 1 = A record
+        -- 1 = A 记录
         if ans.type == 1 then
             ip = ans.address
             break

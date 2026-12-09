@@ -1,4 +1,4 @@
-# API
+# API 核心服务
 FROM eclipse-temurin:11-jre AS api
 
 WORKDIR /data

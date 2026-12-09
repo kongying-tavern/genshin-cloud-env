@@ -6,12 +6,12 @@ ALIST_DIR=/opt/alist
 chown -R ${PUID}:${PGID} "${ALIST_DIR}"
 umask ${UMASK}
 
-# Disable history temporary to avoid password leaks
+# 临时关闭历史记录，避免口令落进 history
 set +o history
 
-# Set password for admin
+# 设置管理员口令
 $ALIST admin set "${ADMIN_PASSWORD}"
-# Cancel 2FA fpr admin
+# 取消管理员的两步验证
 $ALIST cancel2fa
 
 set -o history

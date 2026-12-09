@@ -1,4 +1,4 @@
-# API
+# API 网关
 FROM eclipse-temurin:11-jre AS api
 
 WORKDIR /data
