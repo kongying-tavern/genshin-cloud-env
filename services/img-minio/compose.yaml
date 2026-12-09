@@ -8,7 +8,7 @@ services:
     hostname: gsapi-redis
     image: redis
     networks:
-      - gsapi-img-alist
+      - gsapi-img
     volumes:
       - ${DATA_DIR}/redis/data:/data
       - ${DATA_DIR}/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf
@@ -29,7 +29,7 @@ services:
       context: .
       dockerfile: ./compose/server.Dockerfile
     networks:
-      - gsapi-img-alist
+      - gsapi-img
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASS}
@@ -58,7 +58,7 @@ services:
       minio-init:
         condition: service_completed_successfully
     networks:
-      - gsapi-img-alist
+      - gsapi-img
     environment:
       TZ: ${MINIO_IMG2WEBP_TZ}
       REDIS_ADDRESS: redis:6379
@@ -86,7 +86,7 @@ services:
       minio:
         condition: service_healthy
     networks:
-      - gsapi-img-alist
+      - gsapi-img
     environment:
       MINIO_ROOT_USERNAME: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASS}
