@@ -19,7 +19,7 @@ function step_init_minio () {
     --secret-key "${MINIO_SECRET}" \
     --policy /data/policy/uploadService.json \
     --name "UploadSvc" \
-    --description "Image Upload Service" \
+    --description "Upload Service" \
     minio "${MINIO_ROOT_USERNAME}"
 }
 
@@ -39,7 +39,9 @@ function step_add_img2webp_trigger () {
     --with-versioning \
     minio/${MINIO_BUCKET_IMAGE}
   mc version enable minio/${MINIO_BUCKET_IMAGE}
-  mc anonymous set public minio/${MINIO_BUCKET_IMAGE}
+  # 桶策略只影响匿名访问，不影响 service account 的 IAM 策略
+  # 所有读为匿名 GET/HEAD，写操作走鉴权的 service account
+  mc anonymous set download minio/${MINIO_BUCKET_IMAGE}
 
   # 仅清除同名 ARN 下的事件规则，再加回四条
   if mc event ls minio/${MINIO_BUCKET_IMAGE} 2>/dev/null | grep "arn:minio:sqs::1:redis" >/dev/null; then
