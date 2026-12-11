@@ -1,5 +1,7 @@
 #!/usr/bin/env bash
 
+set -e
+
 BASE_DIR=/data
 DATA_DIR=${BASE_DIR}/record
 LOCK_FILE=${DATA_DIR}/initialized.lock
@@ -7,6 +9,11 @@ LOCK_FILE=${DATA_DIR}/initialized.lock
 # 初始化步骤
 function step_init_minio () {
   mc alias set minio http://minio:9000 "${MINIO_ROOT_USERNAME}" "${MINIO_ROOT_PASSWORD}"
+
+  # 仅重建同名 access key 的 service account，不动其他账号
+  if mc admin user svcacct info minio "${MINIO_KEY}" >/dev/null 2>&1; then
+    mc admin user svcacct rm minio "${MINIO_KEY}"
+  fi
   mc admin user svcacct add \
     --access-key "${MINIO_KEY}" \
     --secret-key "${MINIO_SECRET}" \
@@ -31,7 +38,13 @@ function step_add_img2webp_trigger () {
     --region "minio" \
     --with-versioning \
     minio/${MINIO_BUCKET_IMAGE}
+  mc version enable minio/${MINIO_BUCKET_IMAGE}
   mc anonymous set public minio/${MINIO_BUCKET_IMAGE}
+
+  # 仅清除同名 ARN 下的事件规则，再加回四条
+  if mc event ls minio/${MINIO_BUCKET_IMAGE} 2>/dev/null | grep "arn:minio:sqs::1:redis" >/dev/null; then
+    mc event rm minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --event ''
+  fi
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpeg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jfif --event put
