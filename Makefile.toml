@@ -60,9 +60,7 @@ SOURCE_REPO = map_get ${env_map} SOURCE_REPO
 SOURCE_REF = map_get ${env_map} SOURCE_REF
 release ${env_map}
 
-source_abs = get_source_dir
-
-git_clone "${SOURCE_REPO}" "${SOURCE_REF}" "${source_abs}"
+git_clone "${SOURCE_REPO}" "${SOURCE_REF}" "./.cache/source"
 '''
 
 [tasks.api-source-sync]
@@ -78,9 +76,7 @@ SOURCE_REPO = map_get ${env_map} SOURCE_REPO
 SOURCE_REF = map_get ${env_map} SOURCE_REF
 release ${env_map}
 
-source_abs = get_source_dir
-
-git_sync "${SOURCE_REPO}" "${SOURCE_REF}" "${source_abs}"
+git_sync "${SOURCE_REPO}" "${SOURCE_REF}" "./.cache/source"
 '''
 
 [tasks.api-build]
