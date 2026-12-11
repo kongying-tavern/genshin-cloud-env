@@ -1,0 +1,50 @@
+fn get_source_dir
+    # 源码固定放在项目根 .cache/source，与 .gitignore 的 .cache/ 规则绑定，不做成可配置项
+    cur_dir = pwd
+    rel = set .cache/source
+    target = join_path ${cur_dir} ${rel}
+    return ${target}
+end
+
+fn git_clone
+    # 清除目标目录后重新拉取。$1 仓库地址  $2 分支  $3 目标目录（绝对路径）
+    repo = set ${1}
+    ref = set ${2}
+    target = set ${3}
+
+    if is_empty ${target}
+        msg = set "git_clone: target dir is empty"
+        trigger_error ${msg}
+    end
+
+    rm -r ${target}
+    exec git clone --branch ${ref} --single-branch ${repo} ${target}
+
+    dotgit = join_path ${target} .git
+    cloned = is_dir ${dotgit}
+    if not ${cloned}
+        msg = set "git clone failed: ${repo} -> ${target}"
+        trigger_error ${msg}
+    end
+end
+
+fn git_sync
+    # 原地更新到远端分支；目录不存在时回退到 clone。$1 仓库地址  $2 分支  $3 目标目录（绝对路径）
+    repo = set ${1}
+    ref = set ${2}
+    target = set ${3}
+
+    if is_empty ${target}
+        msg = set "git_sync: target dir is empty"
+        trigger_error ${msg}
+    end
+
+    dotgit = join_path ${target} .git
+    exists = is_dir ${dotgit}
+    if ${exists}
+        exec git -C ${target} fetch origin ${ref}
+        exec git -C ${target} reset --hard origin/${ref}
+    else
+        git_clone ${repo} ${ref} ${target}
+    end
+end
