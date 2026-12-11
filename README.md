@@ -46,6 +46,9 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
 ├── assets/             # 静态资源
 ├── helpers/            # cargo-make 工具脚本
 ├── scripts/            # 辅助生成脚本
+├── .cache/             # 构建期临时产物（不入库）
+│   ├── source/         #   API 源码拉取目录
+│   └── api-config/     #   API 配置模板渲染产物
 └── services/           # 各服务独立编排，可单独使用
     ├── _common/        #   通用资源
     │   └── config/     #     通用构建配置
@@ -53,8 +56,7 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
     ├── dataenv/        #   数据环境
     ├── api/            #   API 服务
     │   ├── compose/    #     Docker Compose 相关
-    │   ├── templates/  #     配置模板
-    │   └── .tmp/       #     渲染后的临时配置（不入库）
+    │   └── templates/  #     配置模板
     ├── img-minio/      #   MinIO 相关服务
     │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置

@@ -14,7 +14,7 @@ COPY --from=source genshin-map-ability genshin-map-ability
 COPY --from=source genshin-map-api genshin-map-api
 COPY --from=source pom.xml pom.xml
 COPY --from=common config/maven config/maven
-COPY .tmp .tmp
+COPY --from=api-config . .tmp
 
 RUN --mount=type=cache,target=/root/.m2,rw \
     cp -f ./.tmp/application-dsp.yml ./genshin-map-config/src/main/resources-${BUILD_PROFILE}/application-dsp-${BUILD_PROFILE}.yml && \

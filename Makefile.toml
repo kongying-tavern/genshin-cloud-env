@@ -92,12 +92,12 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-dsp.yml ./services/api/.tmp/application-dsp.yml
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-datasource.yml ./services/api/.tmp/application-datasource.yml
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-image.yml ./services/api/.tmp/application-image.yml
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-websocket.yml ./services/api/.tmp/application-websocket.yml
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-oauth.yml ./services/api/.tmp/application-oauth.yml
-replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-nacos.yml ./services/api/.tmp/application-nacos.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-dsp.yml ./.cache/api-config/application-dsp.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-datasource.yml ./.cache/api-config/application-datasource.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-image.yml ./.cache/api-config/application-image.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-websocket.yml ./.cache/api-config/application-websocket.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-oauth.yml ./.cache/api-config/application-oauth.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-nacos.yml ./.cache/api-config/application-nacos.yml
 
 docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/api/compose.yaml"
 '''
