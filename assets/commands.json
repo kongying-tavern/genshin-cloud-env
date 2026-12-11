@@ -11,6 +11,8 @@
     "task": "api",
     "desc": "API: Build & Startup",
     "children": [
+      { "task": "api-source-fetch", "desc": "API: Fetch Source" },
+      { "task": "api-source-sync", "desc": "API: Sync Source" },
       { "task": "api-build", "desc": "API: Build" },
       { "task": "api-up", "desc": "API: Startup" },
       { "task": "api-down", "desc": "API: Shutdown" }

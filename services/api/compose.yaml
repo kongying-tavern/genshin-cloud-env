@@ -11,7 +11,8 @@ services:
       context: .
       dockerfile: ./compose/builder.Dockerfile
       additional_contexts:
-        source: ${PROJECT_BASE:-../../}
+        # source 基准是 services/api/，回两级到项目根再接固定的源码目录
+        source: ../../.cache/source
         common: ../_common
       args:
         - BUILD_PROFILE=${BUILD_PROFILE:-dev}

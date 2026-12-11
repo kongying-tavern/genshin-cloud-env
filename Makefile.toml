@@ -47,7 +47,46 @@ dependencies = [
     { name = "api-up" }
 ]
 
+[tasks.api-source-fetch]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/git.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+env_map = get_env_map "${ENV_FILE}"
+SOURCE_REPO = map_get ${env_map} SOURCE_REPO
+SOURCE_REF = map_get ${env_map} SOURCE_REF
+release ${env_map}
+
+source_abs = get_source_dir
+
+git_clone "${SOURCE_REPO}" "${SOURCE_REF}" "${source_abs}"
+'''
+
+[tasks.api-source-sync]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/git.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+env_map = get_env_map "${ENV_FILE}"
+SOURCE_REPO = map_get ${env_map} SOURCE_REPO
+SOURCE_REF = map_get ${env_map} SOURCE_REF
+release ${env_map}
+
+source_abs = get_source_dir
+
+git_sync "${SOURCE_REPO}" "${SOURCE_REF}" "${source_abs}"
+'''
+
 [tasks.api-build]
+dependencies = [
+    { name = "api-source-fetch" }
+]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
