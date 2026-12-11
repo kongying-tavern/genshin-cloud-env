@@ -1,11 +1,3 @@
-fn get_source_dir
-    # 源码固定放在项目根 .cache/source，与 .gitignore 的 .cache/ 规则绑定，不做成可配置项
-    cur_dir = pwd
-    rel = set .cache/source
-    target = join_path ${cur_dir} ${rel}
-    return ${target}
-end
-
 fn git_clone
     # 清除目标目录后重新拉取。$1 仓库地址  $2 分支  $3 目标目录（绝对路径）
     repo = set ${1}
