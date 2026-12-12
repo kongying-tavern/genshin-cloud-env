@@ -195,7 +195,7 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
 '''
 
 [tasks.img-minio-proxy-up]
@@ -208,7 +208,7 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
 '''
 
 [tasks.img-minio-proxy-down]
@@ -221,7 +221,7 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
 '''
 
 # ============================================================

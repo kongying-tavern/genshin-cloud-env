@@ -57,13 +57,13 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
     ├── api/            #   API 服务
     │   ├── compose/    #     Docker Compose 相关
     │   └── templates/  #     配置模板
-    ├── img-minio/      #   MinIO 相关服务
+    ├── img-minio/      #   图片 MinIO 存储栈
     │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置
     │   ├── scripts/    #     脚本
     │   ├── src/        #     代码
     │   └── tests/      #     相关测试
-    └── minio-proxy/    #   MinIO 图片代理服务
+    └── img-minio-proxy/ #   图片 MinIO 代理服务
         ├── compose/    #     Docker Compose 相关
         ├── config/     #     配置
         └── tests/      #     相关测试
