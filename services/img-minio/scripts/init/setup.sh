@@ -43,10 +43,8 @@ function step_add_img2webp_trigger () {
   # 所有读为匿名 GET/HEAD，写操作走鉴权的 service account
   mc anonymous set download minio/${MINIO_BUCKET_IMAGE}
 
-  # 仅清除同名 ARN 下的事件规则，再加回四条
-  if mc event ls minio/${MINIO_BUCKET_IMAGE} 2>/dev/null | grep "arn:minio:sqs::1:redis" >/dev/null; then
-    mc event rm minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --event ''
-  fi
+  # mc 镜像没有 grep，直接按 ARN 清空事件，无规则时忽略错误
+  mc event rm minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --event '' >/dev/null 2>&1 || true
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jpeg --event put
   mc event add minio/${MINIO_BUCKET_IMAGE} arn:minio:sqs::1:redis --suffix .jfif --event put
