@@ -1,5 +1,14 @@
 [
   {
+    "task": "app-java",
+    "desc": "Java App: Build & Startup",
+    "children": [
+      { "task": "app-java-build", "desc": "Java App: Build" },
+      { "task": "app-java-up", "desc": "Java App: Startup" },
+      { "task": "app-java-down", "desc": "Java App: Shutdown" }
+    ]
+  },
+  {
     "task": "dataenv",
     "desc": "Data Env: Startup",
     "children": [
