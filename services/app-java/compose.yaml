@@ -1,0 +1,6 @@
+include:
+  - ../_network/network.yaml
+  - ../dataenv/compose.yaml
+  - ../img-minio/compose.yaml
+  - ../img-minio-proxy/compose.yaml
+  - ../api/compose.yaml

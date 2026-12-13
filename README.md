@@ -41,7 +41,6 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
 ```
 .
 ├── .env.example        # 环境变量模板
-├── compose.yaml        # 顶层编排，组合全部服务
 ├── Makefile.toml       # cargo-make 任务定义
 ├── assets/             # 静态资源
 ├── helpers/            # cargo-make 工具脚本
@@ -53,6 +52,7 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
     ├── _common/        #   通用资源
     │   └── config/     #     通用构建配置
     ├── _network/       #   通用网络定义
+    ├── app-java/       #   Java 应用编排，组合全部服务
     ├── dataenv/        #   数据环境
     ├── api/            #   API 服务
     │   ├── compose/    #     Docker Compose 相关
