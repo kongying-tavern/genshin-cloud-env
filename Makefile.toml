@@ -15,45 +15,21 @@ dependencies = [
 
 [tasks.app-java-build]
 dependencies = [
-    { name = "api-build" }
+    { name = "api-build" },
+    { name = "img-build" }
 ]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/app-java/compose.yaml"
-'''
 
 [tasks.app-java-up]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/app-java/compose.yaml"
-'''
+dependencies = [
+    { name = "api-up" },
+    { name = "img-up" }
+]
 
 [tasks.app-java-down]
-script = '''
-#!@duckscript
-!include_files ./helpers/env.ds ./helpers/docker.ds
-prepare_envvars
-check_env
-
-ENV_FILE = get_env ENV_FILE
-PROJECT_NAME = get_env PROJECT_NAME
-
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/app-java/compose.yaml"
-'''
+dependencies = [
+    { name = "api-down" },
+    { name = "img-down" }
+]
 
 # ============================================================
 # 数据环境
