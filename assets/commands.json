@@ -28,6 +28,15 @@
     ]
   },
   {
+    "task": "img",
+    "desc": "Image: Build & Startup",
+    "children": [
+      { "task": "img-build", "desc": "Image: Build" },
+      { "task": "img-up", "desc": "Image: Startup" },
+      { "task": "img-down", "desc": "Image: Shutdown" }
+    ]
+  },
+  {
     "task": "img-minio",
     "desc": "MinIO: Build & Startup",
     "children": [

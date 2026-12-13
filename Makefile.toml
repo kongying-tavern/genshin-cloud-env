@@ -180,6 +180,33 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/api/compose.yaml"
 '''
 
 # ============================================================
+# 图片服务整合
+# ============================================================
+[tasks.img]
+dependencies = [
+    { name = "img-build" },
+    { name = "img-up" }
+]
+
+[tasks.img-build]
+dependencies = [
+    { name = "img-minio-build" },
+    { name = "img-minio-proxy-build" }
+]
+
+[tasks.img-up]
+dependencies = [
+    { name = "img-minio-up" },
+    { name = "img-minio-proxy-up" }
+]
+
+[tasks.img-down]
+dependencies = [
+    { name = "img-minio-proxy-down" },
+    { name = "img-minio-down" }
+]
+
+# ============================================================
 # MinIO
 # ============================================================
 [tasks.img-minio]
