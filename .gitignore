@@ -147,3 +147,7 @@ vite.config.ts.timestamp-*
 
 # Turbo Repo
 .turbo
+
+### 密钥库（禁止入库）
+*.jks
+*.p12

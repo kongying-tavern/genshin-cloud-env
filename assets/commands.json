@@ -1,0 +1,57 @@
+[
+  {
+    "task": "app-java",
+    "desc": "Java App: Build & Startup",
+    "children": [
+      { "task": "app-java-build", "desc": "Java App: Build" },
+      { "task": "app-java-up", "desc": "Java App: Startup" },
+      { "task": "app-java-down", "desc": "Java App: Shutdown" }
+    ]
+  },
+  {
+    "task": "dataenv",
+    "desc": "Data Env: Startup",
+    "children": [
+      { "task": "dataenv-up", "desc": "Data Env: Startup" },
+      { "task": "dataenv-down", "desc": "Data Env: Shutdown" }
+    ]
+  },
+  {
+    "task": "api",
+    "desc": "API: Build & Startup",
+    "children": [
+      { "task": "api-source-fetch", "desc": "API: Fetch Source" },
+      { "task": "api-source-sync", "desc": "API: Sync Source" },
+      { "task": "api-build", "desc": "API: Build" },
+      { "task": "api-up", "desc": "API: Startup" },
+      { "task": "api-down", "desc": "API: Shutdown" }
+    ]
+  },
+  {
+    "task": "img",
+    "desc": "Image: Build & Startup",
+    "children": [
+      { "task": "img-build", "desc": "Image: Build" },
+      { "task": "img-up", "desc": "Image: Startup" },
+      { "task": "img-down", "desc": "Image: Shutdown" }
+    ]
+  },
+  {
+    "task": "img-minio",
+    "desc": "MinIO: Build & Startup",
+    "children": [
+      { "task": "img-minio-build", "desc": "MinIO: Build" },
+      { "task": "img-minio-up", "desc": "MinIO: Startup" },
+      { "task": "img-minio-down", "desc": "MinIO: Shutdown" }
+    ]
+  },
+  {
+    "task": "img-minio-proxy",
+    "desc": "MinIO Proxy: Build & Startup",
+    "children": [
+      { "task": "img-minio-proxy-build", "desc": "MinIO Proxy: Build" },
+      { "task": "img-minio-proxy-up", "desc": "MinIO Proxy: Startup" },
+      { "task": "img-minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
+    ]
+  }
+]

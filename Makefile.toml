@@ -1,0 +1,310 @@
+# ============================================================
+# 默认
+# ============================================================
+[tasks.default]
+alias = "help"
+
+# ============================================================
+# Java 应用
+# ============================================================
+[tasks.app-java]
+dependencies = [
+    { name = "app-java-build" },
+    { name = "app-java-up" }
+]
+
+[tasks.app-java-build]
+dependencies = [
+    { name = "api-build" },
+    { name = "img-build" }
+]
+
+[tasks.app-java-up]
+dependencies = [
+    { name = "dataenv-up" },
+    { name = "img-up" },
+    { name = "api-up" }
+]
+
+[tasks.app-java-down]
+dependencies = [
+    { name = "api-down" },
+    { name = "img-down" },
+    { name = "dataenv-down" }
+]
+
+# ============================================================
+# 数据环境
+# ============================================================
+[tasks.dataenv]
+dependencies = [
+    { name = "dataenv-up" }
+]
+
+[tasks.dataenv-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/dataenv/compose.yaml"
+'''
+
+[tasks.dataenv-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/dataenv/compose.yaml"
+'''
+
+# ============================================================
+# API
+# ============================================================
+[tasks.api]
+dependencies = [
+    { name = "api-build" },
+    { name = "api-up" }
+]
+
+[tasks.api-source-fetch]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/git.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+env_map = get_env_map "${ENV_FILE}"
+SOURCE_REPO = map_get ${env_map} SOURCE_REPO
+SOURCE_REF = map_get ${env_map} SOURCE_REF
+release ${env_map}
+
+git_clone "${SOURCE_REPO}" "${SOURCE_REF}" "./.cache/source"
+'''
+
+[tasks.api-source-sync]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/git.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+env_map = get_env_map "${ENV_FILE}"
+SOURCE_REPO = map_get ${env_map} SOURCE_REPO
+SOURCE_REF = map_get ${env_map} SOURCE_REF
+release ${env_map}
+
+git_sync "${SOURCE_REPO}" "${SOURCE_REF}" "./.cache/source"
+'''
+
+[tasks.api-build]
+dependencies = [
+    { name = "api-source-fetch" }
+]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-dsp.yml ./.cache/api-config/application-dsp.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-datasource.yml ./.cache/api-config/application-datasource.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-image.yml ./.cache/api-config/application-image.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-websocket.yml ./.cache/api-config/application-websocket.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-oauth.yml ./.cache/api-config/application-oauth.yml
+replace_env_values_in_file ${ENV_FILE} ./services/api/templates/application-nacos.yml ./.cache/api-config/application-nacos.yml
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/api/compose.yaml"
+'''
+
+[tasks.api-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/api/compose.yaml"
+'''
+
+[tasks.api-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/api/compose.yaml"
+'''
+
+# ============================================================
+# 图片服务整合
+# ============================================================
+[tasks.img]
+dependencies = [
+    { name = "img-build" },
+    { name = "img-up" }
+]
+
+[tasks.img-build]
+dependencies = [
+    { name = "img-minio-build" },
+    { name = "img-minio-proxy-build" }
+]
+
+[tasks.img-up]
+dependencies = [
+    { name = "img-minio-up" },
+    { name = "img-minio-proxy-up" }
+]
+
+[tasks.img-down]
+dependencies = [
+    { name = "img-minio-proxy-down" },
+    { name = "img-minio-down" }
+]
+
+# ============================================================
+# MinIO
+# ============================================================
+[tasks.img-minio]
+dependencies = [
+    { name = "img-minio-build" },
+    { name = "img-minio-up" }
+]
+
+[tasks.img-minio-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+'''
+
+[tasks.img-minio-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+'''
+
+[tasks.img-minio-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+'''
+
+# ============================================================
+# MinIO 代理
+# ============================================================
+[tasks.img-minio-proxy]
+dependencies = [
+    { name = "img-minio-proxy-build" },
+    { name = "img-minio-proxy-up" }
+]
+
+[tasks.img-minio-proxy-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+'''
+
+[tasks.img-minio-proxy-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+'''
+
+[tasks.img-minio-proxy-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+'''
+
+# ============================================================
+# 帮助
+# ============================================================
+[tasks.help]
+script = '''
+#!@duckscript
+!include_files  ./helpers/env.ds ./helpers/help.ds
+prepare_envvars
+
+## 启动脚本
+banner = readfile ./assets/banner.txt
+echo ${banner}
+
+# 生成命令列表
+lines = get_help_commands
+
+env_file = get_env ENV_FILE
+echo Current env file:
+println -c magenta " ${env_file}"
+
+echo Available commands:
+print_help_commands ${lines}
+release --recursive ${lines}
+
+echo What do you want? >>>
+cmd_name = read
+exec cargo make ${cmd_name}
+'''
