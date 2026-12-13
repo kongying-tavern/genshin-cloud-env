@@ -21,14 +21,16 @@ dependencies = [
 
 [tasks.app-java-up]
 dependencies = [
-    { name = "api-up" },
-    { name = "img-up" }
+    { name = "dataenv-up" },
+    { name = "img-up" },
+    { name = "api-up" }
 ]
 
 [tasks.app-java-down]
 dependencies = [
     { name = "api-down" },
-    { name = "img-down" }
+    { name = "img-down" },
+    { name = "dataenv-down" }
 ]
 
 # ============================================================
