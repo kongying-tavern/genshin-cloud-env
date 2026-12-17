@@ -1,0 +1,141 @@
+# Rust 后端（kongying-tavern/genshin-cloud-rust）——与 Java 栈共用数据环境与图片栈。
+#
+# 镜像由上游仓库的 CI 构建并推送到 GHCR（master push → latest + sha-<短哈希>，
+# vX.Y.Z tag → 语义化版本）。这里只拉取、不构建：目标机器只做 docker pull 与
+# compose up，编译和镜像构建一律在本地或 CI 完成。钉版本 / 回滚 = 改
+# RUST_IMAGE_TAG 后重新 `cargo make app-rust`。
+#
+# 网络拓扑与 Java api-core 相同：同时挂 gsapi-api（PostgreSQL）与 gsapi-img
+# （Redis / MinIO），按 compose 服务名访问 postgresql:5432 / redis:6379 /
+# minio:9000。不需要 Nacos 与网关——Rust 单进程自带鉴权、访问策略与 Socket.IO
+# 推送（上下文路径 /ws，与 Java 网关一致）。
+#
+# 常驻服务 api-rust 与一次性迁移任务 api-rust-migrate 共用下方 x-rust-env。
+# 迁移任务挂在 ops profile 下，`up` 不会启动它，只能经
+# `cargo make app-rust-migrate[-status]` 显式运行。
+
+include:
+  - ../_network/network.yaml
+  - ../dataenv/compose.yaml
+  - ../img-minio/compose.yaml
+
+# 两个服务共用的环境变量。DSP_* 一并透传：镜像尚不支持 DSP 时这些变量被忽略，
+# 支持后无需再改编排（未设置的变量以空串传入，后端把空串视为未配置）。
+x-rust-env: &rust-env
+  # 容器内监听非特权端口：镜像以非 root（uid 10001）运行，绑 80 依赖 Docker 默认
+  # 注入的 net.ipv4.ip_unprivileged_port_start=0，podman / rootless 下没有这个
+  # 默认值会 EACCED；8080 在任何运行时都可绑，对外端口由 RUST_PORT 决定。
+  PORT: "8080"
+  # 登录响应 env 字段（Java active profile 契约）
+  APP_ENV: ${RUST_APP_ENV:-prod}
+  RUST_LOG: ${RUST_LOG:-info}
+  LOG_DIR: /data/logs
+
+  # ── PostgreSQL（dataenv 栈，与 Java 共用同一 schema）──────────────────
+  DB_HOST: postgresql
+  DB_PORT: "5432"
+  DB_USERNAME: ${PGSQL_USER}
+  DB_PASSWORD: ${PGSQL_PASS}
+  DB_DATABASE: ${PGSQL_DB}
+  DB_SCHEMA: ${PGSQL_SCHEMA}
+
+  # ── Redis（img-minio 栈；与 img2webp 共用实例，键前缀互不冲突）──────────
+  REDIS_HOST: redis
+  REDIS_PORT: "6379"
+  REDIS_REQUIRED: ${RUST_REDIS_REQUIRED:-true}
+
+  # ── MinIO（img-minio 栈；与 Java 共用同一 service account）─────────────
+  MINIO_BASE_URL: http://minio:9000
+  MINIO_ACCESS_KEY: ${MINIO_KEY}
+  MINIO_SECRET_KEY: ${MINIO_SECRET}
+  # 回给前端的 fileUrl 基地址 = MINIO_URL_TEMPLATE 去掉 /[[fullPath]] 后缀
+  MINIO_PUBLIC_BASE_URL: ${MINIO_PUBLIC_BASE_URL:?MINIO_PUBLIC_BASE_URL is required, see .env.example}
+
+  # ── 鉴权 ────────────────────────────────────────────────────────────────
+  JWT_SECRET: ${RUST_JWT_SECRET:?RUST_JWT_SECRET is required (>= 32 random chars), see .env.example}
+  WS_AUTH_REQUIRED: ${RUST_WS_AUTH_REQUIRED:-true}
+  # 与 Java 网关的 socketio.context 一致，管理端 VITE_WS_BASE 直连 /ws
+  WS_SOCKETIO_PATH: /ws
+
+  # ── 访问策略 / 反代 / 跨域 ─────────────────────────────────────────────
+  SKIP_ACCESS_POLICY: ${RUST_SKIP_ACCESS_POLICY:-false}
+  TRUST_PROXY_HEADERS: ${RUST_TRUST_PROXY_HEADERS:-false}
+  CORS_ALLOW_ORIGIN: ${RUST_CORS_ALLOW_ORIGIN:-}
+  ICON_PROXY_BASE: ${RUST_ICON_PROXY_BASE:-}
+  CDN_UPSTREAM: ${RUST_CDN_UPSTREAM:-https://v3.yuanshen.site}
+
+  # ── DSP 数据防护（登录响应签发 Cookie + POST /dsp/verify 回流校验）──────
+  # 与 Java 栈共用 .env 里同一组值；DSP_SIGNING_SECRET_KEY 留空 = 关闭
+  DSP_COOKIE_PREFIX: ${DSP_COOKIE_PREFIX:-}
+  DSP_COOKIE_DOMAIN: ${DSP_COOKIE_DOMAIN:-}
+  DSP_COOKIE_PATH: ${DSP_COOKIE_PATH:-}
+  DSP_COOKIE_SECURE: ${DSP_COOKIE_SECURE:-}
+  DSP_COOKIE_HTTP_ONLY: ${DSP_COOKIE_HTTP_ONLY:-}
+  DSP_COOKIE_SAME_SITE: ${DSP_COOKIE_SAME_SITE:-}
+  DSP_SIGNING_SECRET_KEY: ${DSP_SIGNING_SECRET_KEY:-}
+  DSP_SIGNING_EXPIRY_SECONDS: ${DSP_SIGNING_EXPIRY_SECONDS:-}
+  DSP_ISSUE_ALLOWED_ROLES: ${DSP_ISSUE_ALLOWED_ROLES:-}
+  DSP_EDGE_TOKENS: ${DSP_EDGE_TOKENS:-}
+  DSP_EDGE_CALLBACK_WINDOW_SECONDS: ${DSP_EDGE_CALLBACK_WINDOW_SECONDS:-}
+  DSP_EDGE_TICKET_TOLERANCE_SECONDS: ${DSP_EDGE_TICKET_TOLERANCE_SECONDS:-}
+
+services:
+  api-rust:
+    container_name: gsapi-api-rust
+    hostname: gsapi-api-rust
+    image: ghcr.io/kongying-tavern/genshin-cloud-rust:${RUST_IMAGE_TAG:-latest}
+    depends_on:
+      postgresql:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      minio:
+        condition: service_healthy
+    networks:
+      - gsapi-api
+      - gsapi-img
+    environment:
+      <<: *rust-env
+    volumes:
+      - ${DATA_DIR}/api-rust/logs:/data/logs
+    ports:
+      - ${RUST_PORT:-11082}:8080
+    # 容器默认 nofile 软限只有 1024，低于后端全局 WebSocket 连接上限（2048）
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    healthcheck:
+      # 纯计算探针：JWKS 不依赖 DB / Redis，只回答「进程是否活着」
+      test: ["CMD", "wget", "-q", "--spider", "http://127.0.0.1:8080/.well-known/jwks.json"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 15s
+    # 后端收到 SIGTERM 后先关全部 WebSocket 会话，再等在途请求排空
+    stop_grace_period: 30s
+    restart: always
+    logging:
+      driver: json-file
+      options:
+        max-size: "20m"
+        max-file: "5"
+
+  # 一次性迁移任务（镜像内的 _migration）：默认 status 只读；
+  # `cargo make app-rust-migrate` 以参数 up 应用待执行迁移。与 Java 共用
+  # 线上库时先 pg_dump 并记录基线行数。
+  api-rust-migrate:
+    container_name: gsapi-api-rust-migrate
+    hostname: gsapi-api-rust-migrate
+    image: ghcr.io/kongying-tavern/genshin-cloud-rust:${RUST_IMAGE_TAG:-latest}
+    profiles: ["ops"]
+    depends_on:
+      postgresql:
+        condition: service_healthy
+    networks:
+      - gsapi-api
+    environment:
+      <<: *rust-env
+    entrypoint: ["/usr/bin/tini", "--", "/usr/local/bin/_migration"]
+    command: ["status"]
+    restart: "no"

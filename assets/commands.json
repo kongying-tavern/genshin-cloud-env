@@ -9,6 +9,18 @@
     ]
   },
   {
+    "task": "app-rust",
+    "desc": "Rust App: Pull & Startup",
+    "children": [
+      { "task": "app-rust-pull", "desc": "Rust App: Pull Image" },
+      { "task": "app-rust-up", "desc": "Rust App: Startup" },
+      { "task": "app-rust-down", "desc": "Rust App: Shutdown" },
+      { "task": "app-rust-logs", "desc": "Rust App: Logs" },
+      { "task": "app-rust-migrate-status", "desc": "Rust App: Migration Status" },
+      { "task": "app-rust-migrate", "desc": "Rust App: Apply Migrations" }
+    ]
+  },
+  {
     "task": "dataenv",
     "desc": "Data Env: Startup",
     "children": [

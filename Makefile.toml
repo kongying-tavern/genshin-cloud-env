@@ -34,6 +34,100 @@ dependencies = [
 ]
 
 # ============================================================
+# Rust 应用（镜像来自 GHCR，只拉取不构建；见 docs/rust-migration.md）
+# ============================================================
+[tasks.app-rust]
+dependencies = [
+    { name = "app-rust-pull" },
+    { name = "app-rust-up" }
+]
+
+[tasks.app-rust-pull]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_pull "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml" "api-rust"
+'''
+
+[tasks.app-rust-up]
+dependencies = [
+    { name = "dataenv-up" },
+    { name = "img-up" }
+]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml"
+'''
+
+[tasks.app-rust-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down_service "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml" "api-rust"
+'''
+
+[tasks.app-rust-logs]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_logs "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml" "api-rust"
+'''
+
+# 对目标库应用待执行的 schema 迁移（镜像内 _migration up）。
+# 与 Java 共用线上库时：先 pg_dump 并记录基线行数再执行；
+# 可先用 app-rust-migrate-status 只读查看待执行项。
+[tasks.app-rust-migrate]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_run "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml" "api-rust-migrate" "up"
+'''
+
+[tasks.app-rust-migrate-status]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_run "${ENV_FILE}" "${PROJECT_NAME}" "./services/api-rust/compose.yaml" "api-rust-migrate" "status"
+'''
+
+# ============================================================
 # 数据环境
 # ============================================================
 [tasks.dataenv]
