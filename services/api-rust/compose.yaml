@@ -1,7 +1,8 @@
 # Rust 后端（kongying-tavern/genshin-cloud-rust）——与 Java 栈共用数据环境与图片栈。
 #
-# 镜像由上游仓库的 CI 构建并推送到 GHCR（master push → latest + sha-<短哈希>，
-# vX.Y.Z tag → 语义化版本）。这里只拉取、不构建：目标机器只做 docker pull 与
+# 镜像由上游仓库的 CI 构建（master push → latest + sha-<短哈希>，vX.Y.Z tag →
+# 语义化版本），默认从 GHCR 拉取；RUST_IMAGE 可把镜像名整体指到别的 registry
+# （如团队 Gitea 的容器仓库）。这里只拉取、不构建：目标机器只做 docker pull 与
 # compose up，编译和镜像构建一律在本地或 CI 完成。钉版本 / 回滚 = 改
 # RUST_IMAGE_TAG 后重新 `cargo make app-rust`。
 #
@@ -83,7 +84,10 @@ services:
   api-rust:
     container_name: gsapi-api-rust
     hostname: gsapi-api-rust
-    image: ghcr.io/kongying-tavern/genshin-cloud-rust:${RUST_IMAGE_TAG:-latest}
+    # 镜像名可整体替换（RUST_IMAGE），tag 单独控制（RUST_IMAGE_TAG）。默认 GHCR；
+    # 国内机器拉 ghcr.io 不稳时可指到自建 registry，例如 Gitea 容器仓库
+    # git.minemc.top:23001/<owner>/genshin-cloud-rust（见 docs/gitea-integration.md）。
+    image: ${RUST_IMAGE:-ghcr.io/kongying-tavern/genshin-cloud-rust}:${RUST_IMAGE_TAG:-latest}
     depends_on:
       postgresql:
         condition: service_healthy
@@ -127,7 +131,7 @@ services:
   api-rust-migrate:
     container_name: gsapi-api-rust-migrate
     hostname: gsapi-api-rust-migrate
-    image: ghcr.io/kongying-tavern/genshin-cloud-rust:${RUST_IMAGE_TAG:-latest}
+    image: ${RUST_IMAGE:-ghcr.io/kongying-tavern/genshin-cloud-rust}:${RUST_IMAGE_TAG:-latest}
     profiles: ["ops"]
     depends_on:
       postgresql:

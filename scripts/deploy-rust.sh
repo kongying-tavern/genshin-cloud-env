@@ -6,6 +6,7 @@
 # 用法：
 #   scripts/deploy-rust.sh [tag]          # 缺省取 .env 的 RUST_IMAGE_TAG，再缺省 latest
 #   ENV_FILE=.env scripts/deploy-rust.sh sha-abc1234
+# 镜像名取 .env 的 RUST_IMAGE（缺省 ghcr.io/kongying-tavern/genshin-cloud-rust），tag 取参数。
 #
 # 可选环境变量：
 #   RUST_DEPLOY_BACKUP_DIR   设置后在部署前对 PostgreSQL 做一次 pg_dump（gzip）
@@ -40,7 +41,9 @@ PROJECT_NAME="${PROJECT_NAME:-gsapi}"
 TAG="${1:-$(env_value RUST_IMAGE_TAG)}"
 TAG="${TAG:-latest}"
 TIMEOUT="${RUST_DEPLOY_TIMEOUT:-120}"
-IMAGE="ghcr.io/kongying-tavern/genshin-cloud-rust:${TAG}"
+# 镜像名可在 .env 里整体替换（RUST_IMAGE），缺省与编排一致走 GHCR。
+IMAGE_NAME="$(env_value RUST_IMAGE)"
+IMAGE="${IMAGE_NAME:-ghcr.io/kongying-tavern/genshin-cloud-rust}:${TAG}"
 
 compose() {
   docker compose --env-file "$ENV_FILE" -p "$PROJECT_NAME" -f "$COMPOSE_FILE" "$@"
