@@ -123,7 +123,7 @@ compare() {
             echo "  ✗ $f 单端缺失: src=$([ -e "$a/$f" ] && echo 有 || echo 无) dst=$([ -e "$b/$f" ] && echo 有 || echo 无)"
             rc=1
         elif diff -q "$a/$f" "$b/$f" >/dev/null 2>&1; then
-            echo "  ✓ $f ($(grep -c . "$a/$f" 2>/dev/null || echo 0) 行)"
+            echo "  ✓ $f ($(grep -c . "$a/$f" 2>/dev/null || true) 行)"
         else
             echo "  ✗ $f 差异:"
             diff "$a/$f" "$b/$f" | head -30 || true
