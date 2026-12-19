@@ -81,9 +81,11 @@ env_get() {
 
 DATA_DIR_RAW="$(env_get DATA_DIR)"
 PGUSER="$(env_get PGSQL_USER)"
+PGPASS="$(env_get PGSQL_PASS)"
 PROJECT_NAME="$(env_get PROJECT_NAME)"
 [ -n "$DATA_DIR_RAW" ] || die "env 缺 DATA_DIR"
 [ -n "$PGUSER" ]       || die "env 缺 PGSQL_USER"
+[ -n "$PGPASS" ]       || die "env 缺 PGSQL_PASS"
 [ -n "$PROJECT_NAME" ] || die "env 缺 PROJECT_NAME（Docker Compose 栈名）"
 
 # 关键转换 1：解开 .env 里的 \\ -> \（.env 存的是 E:\\Storage\\GsApi\\）。
@@ -128,6 +130,7 @@ echo "  PROJECT_ROOT     = $PROJECT_ROOT"
 # 注入 compose 的变量（compose 只读 shell 环境，不读子目录 .env）。
 export DATA_DIR
 export PGSQL_USER="$PGUSER"
+export PGSQL_PASS="$PGPASS"
 # compose 原生读取 COMPOSE_PROJECT_NAME 作为栈名（容器/网络前缀），复用 .env 的 PROJECT_NAME；
 # PROJECT_NAME 自身也导出，供 compose 里容器名/hostname 前缀插值。
 export PROJECT_NAME
