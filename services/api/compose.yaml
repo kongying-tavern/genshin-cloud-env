@@ -1,12 +1,14 @@
+name: ${PROJECT_NAME:-gsapi}
+
 include:
   - ../_network/network.yaml
   - ../dataenv/compose.yaml
 
 services:
   api-builder:
-    container_name: gsapi-api-builder
-    hostname: gsapi-api-builder
-    image: gsapi/api-builder
+    container_name: ${PROJECT_NAME}-api-builder
+    hostname: ${PROJECT_NAME}-api-builder
+    image: ${PROJECT_NAME}/api-builder
     build:
       context: .
       dockerfile: ./compose/builder.Dockerfile
@@ -18,9 +20,9 @@ services:
       args:
         - BUILD_PROFILE=${BUILD_PROFILE:-dev}
   api-gateway:
-    container_name: gsapi-api-gateway
-    hostname: gsapi-api-gateway
-    image: gsapi/api-gateway
+    container_name: ${PROJECT_NAME}-api-gateway
+    hostname: ${PROJECT_NAME}-api-gateway
+    image: ${PROJECT_NAME}/api-gateway
     build:
       context: .
       dockerfile: ./compose/gateway.Dockerfile
@@ -42,9 +44,9 @@ services:
     stop_grace_period: 40s
     restart: always
   api-core:
-    container_name: gsapi-api-core
-    hostname: gsapi-api-core
-    image: gsapi/api-core
+    container_name: ${PROJECT_NAME}-api-core
+    hostname: ${PROJECT_NAME}-api-core
+    image: ${PROJECT_NAME}/api-core
     build:
       context: .
       dockerfile: ./compose/core.Dockerfile
