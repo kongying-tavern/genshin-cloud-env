@@ -147,11 +147,16 @@ fi
 if [ ! -x "$PG15_LIB_DIR/bin/pg_upgrade" ]; then
     log "从 postgres:15 导出 PG15 工具链到 $INSTALL_ROOT"
     mkdir -p "$PG15_LIB_DIR" "$PG15_SHARE_DIR"
-    CID="$(docker create postgres:15)"
+    # 用 compose 创建导出容器，归入 PROJECT_NAME 栈、容器名带项目名前缀。
+    docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" create pg15-toolchain
+    CID="${PROJECT_NAME}-pg15-toolchain"
+    # 退出兜底：docker cp 中途失败也删掉导出容器，避免残留占着数据目录。
+    trap 'docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" rm -f pg15-toolchain >/dev/null 2>&1 || true' EXIT
     # docker cp 目标用 Windows 路径；MSYS2_ARG_CONV_EXCL 防 Git Bash 改写。
     MSYS2_ARG_CONV_EXCL='*' docker cp "$CID:/usr/lib/postgresql/15/." "$PG15_LIB_DIR_WIN/"
     MSYS2_ARG_CONV_EXCL='*' docker cp "$CID:/usr/share/postgresql/15/." "$PG15_SHARE_DIR_WIN/"
-    docker rm -f "$CID" >/dev/null 2>&1
+    docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" rm -f pg15-toolchain >/dev/null 2>&1
+    trap - EXIT
     log "工具链导出完成: $INSTALL_ROOT"
 else
     log "PG15 工具链已存在，复用: $INSTALL_ROOT"

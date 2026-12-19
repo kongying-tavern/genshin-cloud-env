@@ -16,6 +16,13 @@
 name: ${PROJECT_NAME:-gsapi}
 
 services:
+  # 导出 PG15 工具链用的临时容器：只 create 不 start，从里面 docker cp 出
+  # /usr/lib/postgresql/15 与 /usr/share/postgresql/15，用完即删。纳入栈、带项目名前缀。
+  pg15-toolchain:
+    image: postgres:15
+    container_name: ${PROJECT_NAME:-gsapi}-pg15-toolchain
+    hostname: ${PROJECT_NAME:-gsapi}-pg15-toolchain
+
   # 唯一的升级容器：用 PG19 镜像，同时挂入 PG15 的完整安装目录（bin/lib/share），
   # 这样容器里新旧两套二进制都在，pg_upgrade 才能用新版跑、又能启动旧集群。
   # 挂载点必须是标准路径 /usr/lib/postgresql/15 和 /usr/share/postgresql/15，
