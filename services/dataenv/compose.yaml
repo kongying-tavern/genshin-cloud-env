@@ -1,10 +1,12 @@
+name: ${PROJECT_NAME:-gsapi}
+
 include:
   - ../_network/network.yaml
 
 services:
   postgresql:
-    container_name: gsapi-postgres
-    hostname: gsapi-postgres
+    container_name: ${PROJECT_NAME}-postgres
+    hostname: ${PROJECT_NAME}-postgres
     image: postgres:15
     networks:
       - gsapi-api
@@ -23,8 +25,8 @@ services:
       retries: 3
       start_period: 2m
   nacos:
-    container_name: gsapi-nacos
-    hostname: gsapi-nacos
+    container_name: ${PROJECT_NAME}-nacos
+    hostname: ${PROJECT_NAME}-nacos
     image: nacos/nacos-server:v2.3.0
     networks:
       - gsapi-api
