@@ -18,14 +18,15 @@ DNAME="CN=genshin-map-oauth2, O=kongying-tavern, C=CN"
 
 usage() {
   cat <<'EOF'
-用法: generate.sh <--generate> [选项]
-      generate.sh --help
+用法: oauth2-jks.sh <子命令> [选项]
+      oauth2-jks.sh --help
 
 用本地 openssl 生成 OAuth2 JWT 密钥库（PKCS12，文件名沿用 .jks）。
 不带参数或 --help 显示本说明。
 
-动作:
-  --generate          执行生成（必须显式指定）
+子命令:
+  generate            生成密钥库
+  remove              删除已存在的密钥库
 
 选项:
   -o, --output <path>     输出文件，默认 <DATA_DIR>/api/secrets/oauth2.jks
@@ -38,9 +39,9 @@ usage() {
   -h, --help              显示本说明
 
 说明:
-  必须显式传 --generate 才会生成，避免误运行。
+  必须显式传子命令，避免误运行。
   口令与 DATA_DIR 从 .env 读取，命令行不出现口令。
-  目标文件已存在时拒绝覆盖，请先手动移走。
+  已存在时拒绝覆盖；要重建先 remove 再 generate。
   生成在临时目录完成，成功后落到目标路径；失败不留半成品。
 EOF
 }
@@ -55,15 +56,15 @@ need_value() {
 log() { echo "==> $*"; }
 die() { echo "ERROR: $*" >&2; exit 1; }
 
-if [ "$#" -eq 0 ]; then
-    usage
-    exit 0
-fi
+ACTION="${1:-}"
+case "$ACTION" in
+    ""|-h|--help) usage; exit 0 ;;
+    generate|remove) shift ;;
+    *) echo "未知子命令: $ACTION" >&2; usage >&2; exit 2 ;;
+esac
 
-GENERATE=0
 while [ "$#" -gt 0 ]; do
     case "$1" in
-        --generate)     GENERATE=1; shift ;;
         -o|--output)    need_value "$@"; OUTPUT="$2"; shift 2 ;;
         -p|--password)  need_value "$@"; PASSWORD="$2"; shift 2 ;;
         -a|--alias)     need_value "$@"; ALIAS="$2"; shift 2 ;;
@@ -76,16 +77,12 @@ while [ "$#" -gt 0 ]; do
     esac
 done
 
-if [ "$GENERATE" -ne 1 ]; then
-    echo "ERROR: 必须显式传 --generate 才会生成" >&2
-    usage >&2
-    exit 2
+if [ "$ACTION" = "generate" ]; then
+    case "$VALIDITY" in ''|*[!0-9]*) die "--validity 必须是正整数: $VALIDITY" ;; esac
+    case "$KEYSIZE"  in ''|*[!0-9]*) die "--keysize 必须是正整数: $KEYSIZE" ;; esac
+    [ "$VALIDITY" -gt 0 ] || die "--validity 必须是正整数: $VALIDITY"
+    [ "$KEYSIZE"  -gt 0 ] || die "--keysize 必须是正整数: $KEYSIZE"
 fi
-
-case "$VALIDITY" in ''|*[!0-9]*) die "--validity 必须是正整数: $VALIDITY" ;; esac
-case "$KEYSIZE"  in ''|*[!0-9]*) die "--keysize 必须是正整数: $KEYSIZE" ;; esac
-[ "$VALIDITY" -gt 0 ] || die "--validity 必须是正整数: $VALIDITY"
-[ "$KEYSIZE"  -gt 0 ] || die "--keysize 必须是正整数: $KEYSIZE"
 
 env_get() {
     local key="$1" val
@@ -130,6 +127,24 @@ to_subj() {
 }
 
 [ -f "$ENV_FILE" ] || die "env 文件不存在: $ENV_FILE"
+
+if [ -z "$OUTPUT" ]; then
+    DATA_DIR_RAW="$(env_get DATA_DIR)"
+    [ -n "$DATA_DIR_RAW" ] || die "env 缺 DATA_DIR"
+    OUTPUT="$(to_posix_path "$DATA_DIR_RAW")/api/secrets/oauth2.jks"
+fi
+OUTPUT="$(to_posix_path "$OUTPUT")"
+
+if [ "$ACTION" = "remove" ]; then
+    if [ -e "$OUTPUT" ]; then
+        rm -f "$OUTPUT"
+        log "已删除密钥库: $OUTPUT"
+    else
+        log "密钥库不存在，无需删除: $OUTPUT"
+    fi
+    exit 0
+fi
+
 command -v openssl >/dev/null 2>&1 || die "找不到 openssl，请先安装"
 
 if [ -z "$PASSWORD" ]; then
@@ -137,13 +152,6 @@ if [ -z "$PASSWORD" ]; then
 fi
 [ -n "$PASSWORD" ] || die "缺少口令：在 .env 设置 OAUTH2_JKS_PASSWORD，或传 -p <口令>"
 
-if [ -z "$OUTPUT" ]; then
-    DATA_DIR_RAW="$(env_get DATA_DIR)"
-    [ -n "$DATA_DIR_RAW" ] || die "env 缺 DATA_DIR"
-    OUTPUT="$(to_posix_path "$DATA_DIR_RAW")/api/secrets/oauth2.jks"
-fi
-
-OUTPUT="$(to_posix_path "$OUTPUT")"
 OUT_DIR="$(dirname "$OUTPUT")"
 [ -e "$OUTPUT" ] && die "输出文件已存在，拒绝覆盖: $OUTPUT"
 
