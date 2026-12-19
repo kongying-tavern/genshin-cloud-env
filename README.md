@@ -6,6 +6,7 @@
 
 - Docker 与 Docker Compose
 - [cargo-make](https://github.com/sagiegurari/cargo-make)（提供 `cargo make` 命令）
+- Bash（tools 下脚本的运行环境，Linux / macOS 用系统自带，Windows 用 Git Bash 或 MSYS2）
 
 ## 配置
 
