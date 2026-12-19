@@ -32,7 +32,7 @@ if [ "$(id -u)" = "0" ]; then
     # pg_ctl 启动旧集群时会报 "data directory has invalid permissions"。
     chmod 700 "$OLD_DATA" 2>/dev/null || true
     chmod 700 "$NEW_DATA" 2>/dev/null || true
-    exec su postgres -s /bin/sh -c "$0"
+    exec su postgres -s /bin/sh -c "sh $0"
 fi
 
 # ---- 以下以 postgres 用户执行 ----

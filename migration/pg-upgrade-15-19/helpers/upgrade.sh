@@ -81,9 +81,11 @@ env_get() {
 
 DATA_DIR_RAW="$(env_get DATA_DIR)"
 PGUSER="$(env_get PGSQL_USER)"
+PGPASS="$(env_get PGSQL_PASS)"
 PROJECT_NAME="$(env_get PROJECT_NAME)"
 [ -n "$DATA_DIR_RAW" ] || die "env 缺 DATA_DIR"
 [ -n "$PGUSER" ]       || die "env 缺 PGSQL_USER"
+[ -n "$PGPASS" ]       || die "env 缺 PGSQL_PASS"
 [ -n "$PROJECT_NAME" ] || die "env 缺 PROJECT_NAME（Docker Compose 栈名）"
 
 # 关键转换 1：解开 .env 里的 \\ -> \（.env 存的是 E:\\Storage\\GsApi\\）。
@@ -128,6 +130,7 @@ echo "  PROJECT_ROOT     = $PROJECT_ROOT"
 # 注入 compose 的变量（compose 只读 shell 环境，不读子目录 .env）。
 export DATA_DIR
 export PGSQL_USER="$PGUSER"
+export PGSQL_PASS="$PGPASS"
 # compose 原生读取 COMPOSE_PROJECT_NAME 作为栈名（容器/网络前缀），复用 .env 的 PROJECT_NAME；
 # PROJECT_NAME 自身也导出，供 compose 里容器名/hostname 前缀插值。
 export PROJECT_NAME
@@ -142,25 +145,34 @@ if [ "$DRY_RUN" -eq 1 ]; then
     exit 0
 fi
 
-# 导出 PG15 完整安装目录（幂等：已有 bin/pg_upgrade 则跳过）。
-# 必须挂到标准路径 /usr/lib/postgresql/15，PG15 二进制硬编码去那里找 lib。
-if [ ! -x "$PG15_LIB_DIR/bin/pg_upgrade" ]; then
-    log "从 postgres:15 导出 PG15 工具链到 $INSTALL_ROOT"
-    mkdir -p "$PG15_LIB_DIR" "$PG15_SHARE_DIR"
-    # 用 compose 创建导出容器，归入 PROJECT_NAME 栈、容器名带项目名前缀。
-    docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" create pg15-toolchain
-    CID="${PROJECT_NAME}-pg15-toolchain"
-    # 退出兜底：docker cp 中途失败也删掉导出容器，避免残留占着数据目录。
-    trap 'docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" rm -f pg15-toolchain >/dev/null 2>&1 || true' EXIT
-    # docker cp 目标用 Windows 路径；MSYS2_ARG_CONV_EXCL 防 Git Bash 改写。
-    MSYS2_ARG_CONV_EXCL='*' docker cp "$CID:/usr/lib/postgresql/15/." "$PG15_LIB_DIR_WIN/"
-    MSYS2_ARG_CONV_EXCL='*' docker cp "$CID:/usr/share/postgresql/15/." "$PG15_SHARE_DIR_WIN/"
-    docker compose --project-directory "$SCRIPT_DIR" -f "$COMPOSE_FILE" rm -f pg15-toolchain >/dev/null 2>&1
-    trap - EXIT
-    log "工具链导出完成: $INSTALL_ROOT"
-else
-    log "PG15 工具链已存在，复用: $INSTALL_ROOT"
-fi
+# 清理 pg15-toolchain 容器：导出中途失败或异常中断时按固定名删除，避免残留。
+CTR_TOOLCHAIN="${PROJECT_NAME}-pg15-toolchain"
+cleanup_toolchain() {
+    docker rm -f "$CTR_TOOLCHAIN" >/dev/null 2>&1 || true
+}
+
+# 导出 PG15 完整安装目录：每次从镜像重导，不复用缓存。
+# 不完整缓存（上次导出中途失败）会被误当成有效工具链，导致 PG15 二进制启动时
+# 找不到 timezonesets 等 share 文件；每次重导从源头保证完整。
+# 必须放到标准路径 /usr/lib/postgresql/15，PG15 二进制硬编码去那里找 lib。
+log "从 postgres:15 导出 PG15 工具链到 $INSTALL_ROOT"
+rm -rf "$PG15_LIB_DIR" "$PG15_SHARE_DIR"
+mkdir -p "$PG15_LIB_DIR" "$PG15_SHARE_DIR"
+cleanup_toolchain
+trap cleanup_toolchain EXIT
+# 先起固化容器（compose 里覆盖为常驻命令，不跑 postgres），再 docker exec 跑 tar，
+# 绕开 docker cp 对逃逸符号链接的拦截：postgres:15 的
+# /usr/share/postgresql/15/postgresql.conf.sample 指向目录外的
+# ../postgresql.conf.sample，Linux 原生 Docker Engine 的 docker cp 会
+# 报 invalid symlink 并中断，tar 则原样保留链接、不受影响。
+# MSYS2_ARG_CONV_EXCL 防 Git Bash 改写 -C 的容器内路径和 Windows 路径；
+# 宿主 tar 在子 shell 里 cd 到目标目录，避开 -C 的路径转换。
+MSYS2_ARG_CONV_EXCL='*' docker compose -f "$COMPOSE_FILE_WIN" up -d pg15-toolchain
+( cd "$PG15_LIB_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -C /usr/lib/postgresql/15 -cf - . | tar -xf - )
+( cd "$PG15_SHARE_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -C /usr/share/postgresql/15 -cf - . | tar -xf - )
+trap - EXIT
+cleanup_toolchain
+log "工具链导出完成: $INSTALL_ROOT"
 
 log "启动 pg_upgrade 容器（模式=$MODE）"
 if [ "$MODE" = "run" ]; then
