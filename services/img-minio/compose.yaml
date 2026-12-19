@@ -1,11 +1,13 @@
+name: ${PROJECT_NAME:-gsapi}
+
 include:
   - ../_network/network.yaml
 
 services:
   # 主服务
   redis:
-    container_name: gsapi-redis
-    hostname: gsapi-redis
+    container_name: ${PROJECT_NAME}-redis
+    hostname: ${PROJECT_NAME}-redis
     image: redis
     networks:
       - gsapi-img
@@ -22,9 +24,9 @@ services:
       retries: 3
       start_period: 2m
   minio:
-    container_name: gsapi-minio
-    hostname: gsapi-minio
-    image: gsapi/minio
+    container_name: ${PROJECT_NAME}-minio
+    hostname: ${PROJECT_NAME}-minio
+    image: ${PROJECT_NAME}/minio
     build:
       context: .
       dockerfile: ./compose/server.Dockerfile
@@ -48,9 +50,9 @@ services:
       retries: 3
       start_period: 2m
   minio-img2webp:
-    container_name: gsapi-minio-img2webp
-    hostname: gsapi-minio-img2webp
-    image: gsapi/minio-img2webp
+    container_name: ${PROJECT_NAME}-minio-img2webp
+    hostname: ${PROJECT_NAME}-minio-img2webp
+    image: ${PROJECT_NAME}/minio-img2webp
     build:
       context: .
       dockerfile: ./compose/img2webp.Dockerfile
@@ -74,9 +76,9 @@ services:
 
   # 初始化服务
   minio-init:
-    container_name: gsapi-minio-init
-    hostname: gsapi-minio-init
-    image: gsapi/minio-init
+    container_name: ${PROJECT_NAME}-minio-init
+    hostname: ${PROJECT_NAME}-minio-init
+    image: ${PROJECT_NAME}/minio-init
     build:
       context: .
       dockerfile: ./compose/init.Dockerfile

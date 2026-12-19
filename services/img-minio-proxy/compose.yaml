@@ -1,12 +1,14 @@
+name: ${PROJECT_NAME:-gsapi}
+
 include:
   - ../_network/network.yaml
   - ../img-minio/compose.yaml
 
 services:
   minio-proxy:
-    container_name: gsapi-minio-proxy
-    hostname: gsapi-minio-proxy
-    image: gsapi/minio-proxy
+    container_name: ${PROJECT_NAME}-minio-proxy
+    hostname: ${PROJECT_NAME}-minio-proxy
+    image: ${PROJECT_NAME}/minio-proxy
     build:
       context: .
       dockerfile: ./compose/proxy.Dockerfile

@@ -1,5 +1,5 @@
 networks:
   gsapi-api:
-    name: gsapi-api
+    name: ${PROJECT_NAME:-gsapi}-api
   gsapi-img:
-    name: gsapi-img
+    name: ${PROJECT_NAME:-gsapi}-img

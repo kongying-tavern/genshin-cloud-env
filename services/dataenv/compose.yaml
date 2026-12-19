@@ -1,18 +1,20 @@
+name: ${PROJECT_NAME:-gsapi}
+
 include:
   - ../_network/network.yaml
 
 services:
   postgresql:
-    container_name: gsapi-postgres
-    hostname: gsapi-postgres
-    image: postgres:15
+    container_name: ${PROJECT_NAME}-postgres
+    hostname: ${PROJECT_NAME}-postgres
+    image: postgres:19
     networks:
       - gsapi-api
     environment:
       POSTGRES_USER: ${PGSQL_USER}
       POSTGRES_PASSWORD: ${PGSQL_PASS}
     volumes:
-      - ${DATA_DIR}/postgresql:/var/lib/postgresql/data
+      - ${DATA_DIR}/postgresql:/var/lib/postgresql/19/docker
     ports:
       - ${PGSQL_PORT:-5432}:5432
     restart: always
@@ -22,9 +24,24 @@ services:
       timeout: 30s
       retries: 3
       start_period: 2m
+  # 回退兜底的 PG15，默认不启动，仅通过 --profile legacy15 启用。
+  # 不配端口、不给 postgresql 网络别名，避免抢占主库端口或让应用连错库。
+  postgresql15:
+    container_name: ${PROJECT_NAME}-postgres15
+    hostname: ${PROJECT_NAME}-postgres15
+    image: postgres:15
+    profiles: [legacy15]
+    networks:
+      - gsapi-api
+    environment:
+      POSTGRES_USER: ${PGSQL_USER}
+      POSTGRES_PASSWORD: ${PGSQL_PASS}
+    volumes:
+      - ${DATA_DIR}/postgresql15:/var/lib/postgresql/data
+    restart: always
   nacos:
-    container_name: gsapi-nacos
-    hostname: gsapi-nacos
+    container_name: ${PROJECT_NAME}-nacos
+    hostname: ${PROJECT_NAME}-nacos
     image: nacos/nacos-server:v2.3.0
     networks:
       - gsapi-api
