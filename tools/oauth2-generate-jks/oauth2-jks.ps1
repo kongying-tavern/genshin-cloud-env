@@ -5,7 +5,7 @@
 # 口令与输出路径默认读根目录 .env，也可用选项覆盖。
 
 param(
-  [switch] $Generate,
+  [Parameter(Position = 0)] [string] $Command = "",
   [string] $Output = "",
   [string] $Password = "",
   [string] $Alias = "oauth2",
@@ -18,14 +18,15 @@ param(
 
 function Show-Help {
   @"
-用法: generate.ps1 -Generate [选项]
-      generate.ps1 -Help
+用法: oauth2-jks.ps1 <子命令> [选项]
+      oauth2-jks.ps1 -Help
 
 用本地 openssl 生成 OAuth2 JWT 密钥库（PKCS12，文件名沿用 .jks）。
 不带参数或 -Help 显示本说明。
 
-动作:
-  -Generate            执行生成（必须显式指定）
+子命令:
+  generate            生成密钥库
+  remove              删除已存在的密钥库
 
 选项:
   -Output <path>       输出文件，默认 <DATA_DIR>/api/secrets/oauth2.jks
@@ -38,9 +39,9 @@ function Show-Help {
   -Help                显示本说明
 
 说明:
-  必须显式传 -Generate 才会生成，避免误运行。
+  必须显式传子命令，避免误运行。
   口令与 DATA_DIR 从 .env 读取，命令行不出现口令。
-  目标文件已存在时拒绝覆盖，请先手动移走。
+  已存在时拒绝覆盖；要重建先 remove 再 generate。
   生成在临时目录完成，成功后落到目标路径；失败不留半成品。
 "@
 }
@@ -72,29 +73,23 @@ if ($Help -or $PSBoundParameters.Count -eq 0) {
   exit 0
 }
 
-if (-not $Generate) {
-  Write-Error "ERROR: 必须显式传 -Generate 才会生成"
+$Generate = ($Command -eq 'generate')
+$Remove = ($Command -eq 'remove')
+if (-not $Generate -and -not $Remove) {
+  Write-Error "ERROR: 未知子命令: $Command"
   Show-Help
   exit 2
 }
 
-if ($Validity -le 0) { Die "-Validity 必须是正整数: $Validity" }
-if ($KeySize -le 0)  { Die "-KeySize 必须是正整数: $KeySize" }
-
-$openssl = Get-Command openssl -ErrorAction SilentlyContinue
-if (-not $openssl) { Die "找不到 openssl，请先安装或加入 PATH" }
+if ($Generate) {
+  if ($Validity -le 0) { Die "-Validity 必须是正整数: $Validity" }
+  if ($KeySize -le 0)  { Die "-KeySize 必须是正整数: $KeySize" }
+}
 
 $scriptDir = Split-Path -Parent $MyInvocation.MyCommand.Path
 $projectRoot = Split-Path -Parent (Split-Path -Parent $scriptDir)
 if (-not $EnvFile) { $EnvFile = Join-Path $projectRoot ".env" }
 if (-not (Test-Path -LiteralPath $EnvFile)) { Die "env 文件不存在: $EnvFile" }
-
-if (-not $Password) {
-  $Password = Get-EnvValue "OAUTH2_JKS_PASSWORD"
-}
-if (-not $Password) {
-  Die "缺少口令：在 .env 设置 OAUTH2_JKS_PASSWORD，或传 -Password <口令>"
-}
 
 if (-not $Output) {
   $dataDir = Get-EnvValue "DATA_DIR"
@@ -104,6 +99,26 @@ if (-not $Output) {
   $Output = "$dataDir/api/secrets/oauth2.jks"
 }
 $Output = ($Output -replace '\\', '/') -replace '/+', '/'
+
+if ($Remove) {
+  if (Test-Path -LiteralPath $Output) {
+    Remove-Item -LiteralPath $Output -Force
+    Write-Output "==> 已删除密钥库: $Output"
+  } else {
+    Write-Output "==> 密钥库不存在，无需删除: $Output"
+  }
+  exit 0
+}
+
+$openssl = Get-Command openssl -ErrorAction SilentlyContinue
+if (-not $openssl) { Die "找不到 openssl，请先安装或加入 PATH" }
+
+if (-not $Password) {
+  $Password = Get-EnvValue "OAUTH2_JKS_PASSWORD"
+}
+if (-not $Password) {
+  Die "缺少口令：在 .env 设置 OAUTH2_JKS_PASSWORD，或传 -Password <口令>"
+}
 
 if (Test-Path -LiteralPath $Output) {
   Die "输出文件已存在，拒绝覆盖: $Output"
