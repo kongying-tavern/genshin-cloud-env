@@ -359,16 +359,12 @@ stage_check() {
     [ -f "$OLD_DIR/PG_VERSION" ] || die "旧目录无 PG_VERSION，先执行 rename"
     stop_src_container
 
-    # check 会 initdb 一个空的新集群作为预检目标（见 pg-upgrade-entry.sh）。
-    # 这是临时产物，跑完必须清理，否则 --run 复用它时会被 stage_upgrade 的
-    # "已初始化"保护检查拦住，逼出人工清空。entry 本就设计成 check/run 复用
-    # 同一空集群，这里让 check 自己擦干净屁股，upgrade 面对空目录即可。
-    # 只在"本次 check 之前 NEW_PGDATA 不存在"时清理，避免误删已有的真实数据。
+    # check 生成的空新集群是临时产物，跑完清理。
+    # 只在本次 check 前 NEW_PGDATA 不存在时清理，避免误删已有数据。
     local pre_existed=0
     if [ -f "$NEW_PGDATA/PG_VERSION" ]; then pre_existed=1; fi
 
-    # 先捕获 check 返回码，不让 set -e 提前退出：无论 check 成败都要清掉本次
-    # initdb 的空壳，否则失败一次后下次 check 会 pre_existed=1 而只告警、逼出人工清空。
+    # 捕获 check 返回码，无论成败都清掉本次生成的空集群。
     local check_rc=0
     bash "$SCRIPT_DIR/helpers/upgrade.sh" --check "${RUN_ENV_ARG[@]}" || check_rc=$?
 
@@ -416,8 +412,7 @@ stage_verify() {
 
 # ---------------------------------------------------------------- stats
 # pg_upgrade 不迁移 statistics，新库首启后计划器只能靠默认估算。
-# 为什么不放 upgrade 阶段：pg_upgrade 要求两个集群都停止，且由一次性容器跑完即删，
-# 那一刻没有可连接的 server；vacuumdb 必须连到已启动的新集群，故只能等 19 起来之后做。
+# vacuumdb 需连到已启动的新集群，因此在 19 起来之后执行。
 stage_stats() {
     log "阶段: stats —— 补做 pg_upgrade 未迁移的统计信息"
     container_running "$CTR_OFFICIAL" || die "正式容器 $CTR_OFFICIAL 未运行，先用升级版本启动 19（cargo make app-java-up）"
@@ -478,9 +473,8 @@ stage_rollback() {
     fi
     run_quiet_all docker rm -f "$CTR_OFFICIAL" || true
 
-    # 用备份数据替换原有数据：先删掉当前 PG19 数据目录，再从干净的备份复制成 postgresql/。
-    # 回退是因为数据有问题，PG19 现场留着也没用，所以不保留；备份本身不删，保持原样。
-    # 恢复源是 postgresql15-backup：rename 时复制、从未被容器挂载，是干净的 PG15 数据。
+    # 用备份替换原有数据：删除当前 PG19 数据目录，再从 postgresql15-backup 复制。
+    # 备份是 rename 时复制、从未被容器挂载的干净 PG15 数据，保留不删。
     if [ -e "$NEW_DIR" ]; then
         log "删除当前 PG19 数据目录 $NEW_DIR"
         rm -rf "$NEW_DIR"
