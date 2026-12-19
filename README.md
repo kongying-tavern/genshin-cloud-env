@@ -45,7 +45,8 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
 ├── assets/             # 静态资源
 ├── helpers/            # cargo-make 工具脚本
 ├── scripts/            # 辅助生成脚本
-├── tools/              # 独立运维工具
+├── tools/              # 独立工具
+│   ├── README.md       #   CLI 脚本入口规范
 │   └── pg-upgrade-15-19/  #  PG15→19 数据库升级
 ├── .cache/             # 构建期临时产物（不入库）
 │   ├── source/         #   API 源码拉取目录
