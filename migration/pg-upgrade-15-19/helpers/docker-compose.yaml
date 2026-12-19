@@ -1,0 +1,73 @@
+# ============================================================
+# PostgreSQL 15 -> 19 迁移各阶段的容器编排
+#
+# 本文件定义迁移流程用到的所有容器：升级容器（pg-upgrade，官方镜像
+# 搭出新旧两套二进制 + 两个数据目录）、repair 的源端、verify 的源端与目标端。
+# 统一由 upgrade.sh / migrate.sh 驱动，不要单独跑本文件
+# （它们负责 source .env、路径转换、导出 PG15 工具链与项目名注入）。
+#
+# 用法见 upgrade.sh --help / migrate.sh --help；完整流程见 README.md。
+# ============================================================
+
+# 项目名由 migrate.sh / upgrade.sh 从 .env 的 PROJECT_NAME 注入（compose 原生识别），
+# 容器名与 hostname 前缀随部署实例的 PROJECT_NAME 变化，不在本文件写死，也不随目录名变化。
+# 顶层 name 与 services 下的 compose 一致，用 PROJECT_NAME 兜底。
+
+name: ${PROJECT_NAME:-gsapi}
+
+services:
+  # 唯一的升级容器：用 PG19 镜像，同时挂入 PG15 的完整安装目录（bin/lib/share），
+  # 这样容器里新旧两套二进制都在，pg_upgrade 才能用新版跑、又能启动旧集群。
+  # 挂载点必须是标准路径 /usr/lib/postgresql/15 和 /usr/share/postgresql/15，
+  # 否则 PG15 的 postgres 二进制硬编码找不到自己的 lib。
+  pg-upgrade:
+    image: postgres:19
+    hostname: ${PROJECT_NAME:-gsapi}-pg-upgrade
+    # 以 root 启动：Windows bind mount 顶层目录在容器内属主是 0:0，需 root 先 chown
+    # 给 postgres（见 pg-upgrade-entry.sh 阶段 0），再由脚本 su 到 postgres 执行。
+    # 不要在这里写 user: postgres，否则 chown 无法进行。
+    user: root
+    working_dir: /tmp
+    environment:
+      PGUSER: ${PGSQL_USER}
+      # check = 只读预检（默认）；run = 正式升级。由 upgrade.sh 注入。
+      PG_UPGRADE_MODE: ${PG_UPGRADE_MODE:-check}
+    volumes:
+      # 旧集群数据（PG15）——只读来源，pg_upgrade 要求干净关闭。
+      - ${DATA_DIR}/postgresql15:/old
+      # 新集群 PGDATA——直接挂到容器 /var/lib/postgresql/19/docker（PG18+ 官方镜像默认 PGDATA）。
+      # 宿主数据直接落在 ${DATA_DIR}/postgresql/ 根下（PG_VERSION 在 postgresql/PG_VERSION）。
+      - ${DATA_DIR}/postgresql:/var/lib/postgresql/19/docker
+      # PG15 完整安装目录，由 upgrade.sh 从 postgres:15 镜像导出到 .cache，挂到标准路径。
+      - ${PG15_INSTALL_DIR}:/usr/lib/postgresql/15:ro
+      - ${PG15_SHARE_DIR}:/usr/share/postgresql/15:ro
+      # 容器内入口脚本（initdb + pg_upgrade），只读挂入。
+      - ./pg-upgrade-entry.sh:/pg-upgrade-entry.sh:ro
+    entrypoint: ["sh", "/pg-upgrade-entry.sh"]
+
+  # ---- 迁移/校验用的中间容器：归 ${PROJECT_NAME} 栈，不裸跑 docker run ----
+  # container_name / hostname 的前缀必须等于 PROJECT_NAME，与 stack 同名，容器才会
+  # 归入该栈、在 Docker Desktop 里省略前缀显示。前缀随部署实例的 PROJECT_NAME 变化，
+  # 不写死；由 migrate.sh / upgrade.sh 注入 PROJECT_NAME 后启停。
+
+  # repair / verify 的源端：挂 PG15 旧集群。
+  pg-upgrade-src:
+    image: postgres:15
+    container_name: ${PROJECT_NAME:-gsapi}-pg-upgrade-src
+    hostname: ${PROJECT_NAME:-gsapi}-pg-upgrade-src
+    environment:
+      POSTGRES_USER: ${PGSQL_USER}
+      POSTGRES_PASSWORD: ${PGSQL_PASS}
+    volumes:
+      - ${DATA_DIR}/postgresql15:/var/lib/postgresql/data
+
+  # verify 的目标端：挂 PG19 新集群（PG18+ 官方镜像 PGDATA 路径）。
+  pg-upgrade-dst:
+    image: postgres:19
+    container_name: ${PROJECT_NAME:-gsapi}-pg-upgrade-dst
+    hostname: ${PROJECT_NAME:-gsapi}-pg-upgrade-dst
+    environment:
+      POSTGRES_USER: ${PGSQL_USER}
+      POSTGRES_PASSWORD: ${PGSQL_PASS}
+    volumes:
+      - ${DATA_DIR}/postgresql:/var/lib/postgresql/19/docker
