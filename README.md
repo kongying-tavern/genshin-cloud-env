@@ -6,7 +6,6 @@
 
 - Docker 与 Docker Compose
 - [cargo-make](https://github.com/sagiegurari/cargo-make)（提供 `cargo make` 命令）
-- JDK（提供 `keytool`，用于生成 OAuth2 JWT 密钥库）
 
 ## 配置
 
