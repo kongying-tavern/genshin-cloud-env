@@ -229,6 +229,20 @@ ensure_dst_container() {
     wait_ready "$CTR_DST" "$PGUSER"
 }
 
+# 删除目标临时 PG19 容器（用完即销毁；下次要用时 ensure_dst_container 会重新起）。
+stop_dst_container() {
+    if container_exists "$CTR_DST"; then
+        run_quiet_all compose_ctr rm -f -s pg-upgrade-dst || true
+    fi
+}
+
+# 退出兜底：清掉本工具起的临时容器（幂等，已删则跳过）。正式容器不归本脚本创建，不碰。
+# 每个阶段正常路径已自行清理；这里只兜住中途 die / 命令失败导致的残留。
+cleanup_temp_containers() {
+    stop_src_container >/dev/null 2>&1 || true
+    stop_dst_container >/dev/null 2>&1 || true
+}
+
 # ---------------------------------------------------------------- rename
 stage_rename() {
     log "阶段: rename —— 先备份原 PG15 目录，再把 postgresql 改名为 postgresql15"
@@ -332,11 +346,14 @@ stage_repair() {
         fi
         log "缺失索引已全部重建 ✓"
     fi
+    # repair 起的源端容器用完即停，使旧集群干净关闭（pg_upgrade 前置要求），
+    # 也避免单独跑 repair 后残留容器占着 postgresql15/。后续阶段开头的 stop 为幂等兜底。
+    stop_src_container
     log "下一步: check"
 }
 
 # ---------------------------------------------------------------- check / upgrade
-# pg_upgrade 要求旧集群干净关闭；repair 起的源容器要先停掉。
+# pg_upgrade 要求旧集群干净关闭；开头 stop 是兜底，防上次异常中断残留的源容器。
 stage_check() {
     log "阶段: check —— pg_upgrade --check 只读预检（不迁移数据）"
     [ -f "$OLD_DIR/PG_VERSION" ] || die "旧目录无 PG_VERSION，先执行 rename"
@@ -385,15 +402,17 @@ stage_verify() {
     [ -f "$NEW_PGDATA/PG_VERSION" ] || die "新集群未就绪: $NEW_PGDATA，先执行 upgrade"
     [ "$(cat "$NEW_PGDATA/PG_VERSION")" = "19" ] || die "$NEW_PGDATA 不是 PG19"
 
-    stop_src_container
     ensure_src_container
     ensure_dst_container
     # verify-objects.sh 读 .env 的用户/密码；用 VERIFY_ENV_FILE 透传 --env-file。
-    if VERIFY_ENV_FILE="$ENV_FILE" bash "$SCRIPT_DIR/helpers/verify-objects.sh" "$CTR_SRC" "$CTR_DST"; then
-        log "定义级验证全部通过 ✓  可继续 cutover"
-    else
-        die "定义级验证存在差异，不要 cutover"
-    fi
+    # 先捕获比对结果，无论成败都清掉本阶段起的两端容器，避免残留占着数据目录。
+    local verify_rc=0
+    VERIFY_ENV_FILE="$ENV_FILE" bash "$SCRIPT_DIR/helpers/verify-objects.sh" "$CTR_SRC" "$CTR_DST" || verify_rc=$?
+    stop_src_container
+    stop_dst_container
+
+    [ "$verify_rc" -eq 0 ] || die "定义级验证存在差异，不要 cutover"
+    log "定义级验证全部通过 ✓  可继续 cutover"
 }
 
 # ---------------------------------------------------------------- stats
@@ -426,11 +445,12 @@ stage_cutover() {
     [ "$(cat "$BACKUP_DIR/PG_VERSION")" = "15" ] || die "恢复备份不是 PG15: $BACKUP_DIR"
 
     # 谁是主库由部署的配置版本决定：部署 PG 15 / 19 并存配置后 compose 里 19 占
-    # postgresql service 名、15 用 profile 隔离。脚本不改 compose；但 verify
-    # 起的临时容器占着数据目录，必须清掉，否则 cargo make 起 19 会冲突、也无法删旧集群。
-    log "清理 verify 残留的临时容器（释放数据目录）"
+    # postgresql service 名、15 用 profile 隔离。脚本不改 compose；数据目录必须
+    # 没有容器占用，否则 cargo make 起 19 会冲突、也无法删旧集群。各阶段已自清，
+    # 这里兜底清掉异常中断可能残留的容器。
+    log "兜底清理可能残留的临时容器（释放数据目录）"
     stop_src_container
-    run_quiet_all compose_ctr rm -f -s pg-upgrade-dst || true
+    stop_dst_container
 
     log "校验新数据目录版本: $NEW_PGDATA/PG_VERSION = $(cat "$NEW_PGDATA/PG_VERSION")"
 
@@ -452,9 +472,9 @@ stage_rollback() {
     [ "$(cat "$BACKUP_DIR/PG_VERSION")" = "15" ] || die "恢复备份不是 PG15: $BACKUP_DIR"
 
     # 数据目录正被容器占用时 cp -a 会写坏数据，必须先停所有挂 postgresql/ 的容器。
-    log "停止相关容器（正式容器 + verify 临时容器）"
+    log "停止相关容器（正式容器 + 可能残留的临时容器）"
     stop_src_container
-    run_quiet_all compose_ctr rm -f -s pg-upgrade-dst || true
+    stop_dst_container
     if container_exists "$CTR_OFFICIAL" && container_running "$CTR_OFFICIAL"; then
         die "正式容器 $CTR_OFFICIAL 仍在运行，先停应用与容器再 rollback（数据目录被占用无法安全替换）"
     fi
@@ -477,6 +497,11 @@ stage_rollback() {
 }
 
 load_env
+
+# 注册退出兜底：任何阶段中途失败退出，都清掉本工具的临时容器，避免残留占着数据目录。
+# 正常路径各阶段已自行清理，此处幂等再清一次无副作用。
+trap cleanup_temp_containers EXIT
+
 case "$STAGE" in
     rename)   stage_rename   ;;
     repair)   stage_repair   ;;
