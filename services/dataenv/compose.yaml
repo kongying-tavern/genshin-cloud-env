@@ -7,7 +7,8 @@ services:
   postgresql:
     container_name: ${PROJECT_NAME}-postgres
     hostname: ${PROJECT_NAME}-postgres
-    image: postgres:19
+    # 钉住 Debian suite：裸标签会随官方镜像切换 Debian 版本，导致 glibc 排序版本漂移。
+    image: postgres:19-trixie
     # 自定义 entrypoint 在官方初始化前幂等补齐 pg_hba 远程规则：
     # 已有数据目录不触发官方 initdb，该规则不会被自动追加。
     # 用 sh 调用脚本，不依赖执行位；脚本末尾 exec 官方 entrypoint 继续原流程。
@@ -36,7 +37,7 @@ services:
   postgresql15:
     container_name: ${PROJECT_NAME}-postgres15
     hostname: ${PROJECT_NAME}-postgres15
-    image: postgres:15
+    image: postgres:15-trixie
     profiles: [legacy15]
     networks:
       - gsapi-api
