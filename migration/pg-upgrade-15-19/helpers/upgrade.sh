@@ -164,7 +164,7 @@ fi
 
 log "启动 pg_upgrade 容器（模式=$MODE）"
 if [ "$MODE" = "run" ]; then
-    warn "--copy 保留旧集群数据文件：确认已完成备份、旧集群干净关闭、新目录为空"
+    warn "确认备份已完成、旧集群已关闭、新目录为空"
 fi
 
 cd "$SCRIPT_DIR"
