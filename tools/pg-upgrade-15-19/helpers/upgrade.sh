@@ -13,10 +13,10 @@
 #   - 必须先由 bash 解开 \\ -> \，再转成 /，compose 插值才正确。
 #
 # 用法:
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --check     # 只读预检（默认，安全）
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --run       # 正式升级（--copy 复制数据，需先备份）
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --dry-run   # 只打印解析结果与 compose 配置，不执行
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --help
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --check     # 只读预检（默认，安全）
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --run       # 正式升级（--copy 复制数据，需先备份）
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --dry-run   # 只打印解析结果与 compose 配置，不执行
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --help
 # ============================================================
 set -euo pipefail
 
@@ -30,8 +30,8 @@ usage() {
 PostgreSQL 15 -> 19 升级驱动（--check / --run）
 
 用法:
-  bash migration/pg-upgrade-15-19/helpers/upgrade.sh [--check|--run|--dry-run] [--env-file <path>]
-  bash migration/pg-upgrade-15-19/helpers/upgrade.sh --help
+  bash tools/pg-upgrade-15-19/helpers/upgrade.sh [--check|--run|--dry-run] [--env-file <path>]
+  bash tools/pg-upgrade-15-19/helpers/upgrade.sh --help
 
 模式（互斥，默认 --check）:
   --check     pg_upgrade --check 只读预检，不迁移数据。安全，可反复跑。
