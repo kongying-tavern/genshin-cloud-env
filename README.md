@@ -47,7 +47,8 @@ Windows 下用 `scripts/generate-oauth2-jks.ps1 -Password <口令> -Output "<DAT
 ├── scripts/            # 辅助生成脚本
 ├── tools/              # 独立工具
 │   ├── README.md       #   CLI 脚本入口规范
-│   └── pg-upgrade-15-19/  #  PG15→19 数据库升级
+│   ├── pg-upgrade-15-19/  #  PG15→19 数据库升级
+│   └── pg-fix-collation-version/ # 排序规则版本漂移修复
 ├── .cache/             # 构建期临时产物（不入库）
 │   ├── source/         #   API 源码拉取目录
 │   └── api-config/     #   API 配置模板渲染产物
