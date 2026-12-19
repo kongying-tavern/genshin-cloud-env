@@ -6,7 +6,7 @@
 
 1. **升级用 pg_upgrade，不走导出/导入。** 停机、备份与目录改名仍要做：改名阶段把原 `postgresql/` 改为 `postgresql15/`（旧集群），腾出 `postgresql/` 给新集群，这正是 pg_upgrade 要求的目录布局。数据复制用 `--copy`，需占用更多磁盘空间。
 2. **谁是主库由部署的配置版本决定，脚本不改 compose。** 升级配置里 PG 15 / 19 并存，19 使用 `postgresql` 这个服务名（应用写死连 `postgresql:5432`），15 由 profile 隔离、默认不启动；升级前的旧配置只有 15。因此 `migrate.sh` 不动配置，只做数据准备与验证，`cutover` 也只做收尾清理。
-3. **只有初次停机和上线验收需要人工。** 其余阶段的临时容器都由脚本按阶段启停。
+3. **只有初次停机和上线验收需要人工。** 其余阶段的临时容器由脚本启停与清理，遵循统一的清理规范（见"容器清理规范"一节）。
 
 数据目录终态只有两个：`postgresql/`（PG19）和 `postgresql15-backup/`（回退源，始终保留，可按需清理）。旧集群 `postgresql15/` 由 `cutover` 删除，回退靠备份、不靠旧集群。配置与数据如何分工，见"PG 15 / 19 定义并存"一节。
 
@@ -36,6 +36,13 @@ migration/pg-upgrade-15-19/
 ## 一、关键约定
 
 `DATA_DIR`、`PGSQL_USER`、`PGSQL_PASS`、`PROJECT_NAME` 从项目根 `.env` 读取，也可用 `--env-file <path>` 覆盖。
+
+### 容器清理规范
+
+迁移各阶段用的都是独立临时容器，不启动正式容器 `${PROJECT_NAME}-postgres`（由 `cargo make` 启停）。清理遵循一条原则——**谁启动谁清理，用完即销毁**：
+
+- 每个阶段结束前销毁自己启动的临时容器，下次使用时重新创建，不复用、不残留。
+- 无论阶段成功还是失败（含中途异常退出）都会清理，无需人工介入。
 
 ### PG18+ 挂载点差异
 
@@ -154,8 +161,8 @@ bash migration/pg-upgrade-15-19/migrate.sh cutover --yes
 `verify` 通过后执行。`cutover` 不改 compose、不启动正式容器——谁是主库由部署的配置版本决定（见"PG 15 / 19 定义并存"）。它做三件事：
 
 - 先确认 `postgresql15-backup/PG_VERSION` 是 15（备份是删旧集群后唯一的回退源，必须就位才继续）；
-- 清理 `verify` 留下的临时容器，避免它们占用数据目录，然后校验 `postgresql/PG_VERSION` 确为 19；
-- 删除旧集群 `postgresql15/`。删除前容器已清、备份已确认；回退靠备份，不靠旧集群。
+- 兜底清理可能残留的临时容器（遵循统一清理规范），再校验 `postgresql/PG_VERSION` 确为 19；
+- 删除旧集群 `postgresql15/`。删除前备份已确认；回退靠备份，不靠旧集群。
 
 数据层终态只剩 `postgresql/`（PG19）和 `postgresql15-backup/`（回退源，始终保留）。
 
@@ -222,7 +229,7 @@ bash migration/pg-upgrade-15-19/migrate.sh stats
 - **PG19 容器报 `in 18+, these Docker images are configured ...` 并 Exited (1)**：挂载点错了——挂到了 `/var/lib/postgresql/data`。必须挂 `/var/lib/postgresql/19/docker`，数据落 `postgresql/` 根（见"PG18+ 挂载点差异"）。
 - **`verify` 报差异**：不要部署升级配置、不要启动 19。定义级差异打印在 `.cache/pg-upgrade-15-19/verify/`，按第七节定位。
 - **`repair` 重建后复查仍有缺失**：不是单纯索引丢失，用备份恢复：停止容器、把 `postgresql15/` 移走保留现场、从 `postgresql15-backup/` 完整复制回 `postgresql15/`、重新执行 `repair`。
-- **临时容器已存在**：无需手动清理，脚本每阶段使用前会自行处理。
+- **临时容器已存在**：无需手动清理，脚本按统一清理规范处理。
 - **compose 不用脚本改**：主库版本由部署的配置版本决定，脚本不改动 compose；切换/回退前确认已部署目标版本的配置。
 - **`rollback` 前没停止容器**：会报数据目录被占用——先停止应用和挂载 `postgresql/` 的容器，再 `rollback`。
 - **改名后别启动旧容器**：正式容器 `${PROJECT_NAME}-postgres` 挂载写死在 `postgresql`，改名后启动会挂空目录。
