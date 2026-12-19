@@ -8,12 +8,19 @@ services:
     container_name: ${PROJECT_NAME}-postgres
     hostname: ${PROJECT_NAME}-postgres
     image: postgres:19
+    # 自定义 entrypoint 在官方初始化前幂等补齐 pg_hba 远程规则：
+    # 已有数据目录不触发官方 initdb，该规则不会被自动追加。
+    # 用 sh 调用脚本，不依赖执行位；脚本末尾 exec 官方 entrypoint 继续原流程。
+    # 覆盖 entrypoint 后镜像默认 CMD 不再传入，需显式给出 postgres 作为参数。
+    entrypoint: ["sh", "/pg-entrypoint.sh"]
+    command: ["postgres"]
     networks:
       - gsapi-api
     environment:
       POSTGRES_USER: ${PGSQL_USER}
       POSTGRES_PASSWORD: ${PGSQL_PASS}
     volumes:
+      - ./scripts/pg-entrypoint.sh:/pg-entrypoint.sh:ro
       - ${DATA_DIR}/postgresql:/var/lib/postgresql/19/docker
     ports:
       - ${PGSQL_PORT:-5432}:5432

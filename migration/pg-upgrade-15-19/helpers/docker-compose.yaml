@@ -1,9 +1,9 @@
 # ============================================================
 # PostgreSQL 15 -> 19 迁移各阶段的容器编排
 #
-# 本文件定义迁移流程用到的所有容器：升级容器（pg-upgrade，官方镜像
-# 搭出新旧两套二进制 + 两个数据目录）、repair 的源端、verify 的源端与目标端。
-# 统一由 upgrade.sh / migrate.sh 驱动，不要单独跑本文件
+# 本文件定义迁移流程用到的所有容器：导出 PG15 工具链的 pg15-toolchain、升级容器
+# （pg-upgrade，官方镜像搭出新旧两套二进制 + 两个数据目录）、repair 的源端、
+# verify 的源端与目标端。统一由 upgrade.sh / migrate.sh 驱动，不要单独跑本文件
 # （它们负责 source .env、路径转换、导出 PG15 工具链与项目名注入）。
 #
 # 用法见 upgrade.sh --help / migrate.sh --help；完整流程见 README.md。
@@ -16,12 +16,16 @@
 name: ${PROJECT_NAME:-gsapi}
 
 services:
-  # 导出 PG15 工具链用的临时容器：只 create 不 start，从里面 docker cp 出
-  # /usr/lib/postgresql/15 与 /usr/share/postgresql/15，用完即删。纳入栈、带项目名前缀。
+  # 导出 PG15 工具链的固化容器：postgres:15 镜像，以常驻命令启动，由 upgrade.sh
+  # docker exec 跑 tar 把 /usr/lib/postgresql/15 与 /usr/share/postgresql/15
+  # 打包导出到宿主 .cache，用完按固定名删除。没有 volumes，不占数据目录。
   pg15-toolchain:
     image: postgres:15
     container_name: ${PROJECT_NAME:-gsapi}-pg15-toolchain
     hostname: ${PROJECT_NAME:-gsapi}-pg15-toolchain
+    # 直接起 postgres 会因未设密码退出；覆盖为常驻命令，只借镜像里的工具链。
+    entrypoint: ["tail"]
+    command: ["-f", "/dev/null"]
 
   # 唯一的升级容器：用 PG19 镜像，同时挂入 PG15 的完整安装目录（bin/lib/share），
   # 这样容器里新旧两套二进制都在，pg_upgrade 才能用新版跑、又能启动旧集群。
