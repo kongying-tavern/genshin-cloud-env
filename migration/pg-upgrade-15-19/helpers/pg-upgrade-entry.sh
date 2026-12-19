@@ -93,13 +93,10 @@ cd /tmp
 
 echo "==> pg_upgrade ($MODE) 完成"
 if [ "$MODE" = "run" ]; then
-    echo "==> 收尾提醒（后续动作在宿主侧按 README 步骤执行）："
-    echo "    1) 统计信息不随 pg_upgrade 迁移。等 19 正式容器起来后，宿主侧执行"
-    echo "       bash migration/pg-upgrade-15-19/migrate.sh stats 补做（可重跑）。"
-    echo "       本一次性容器内没有运行中的 server，无法在此直接执行；等价于下面两条："
+    echo "==> 收尾（宿主侧按 README 步骤执行）："
+    echo "    1) 统计未迁移：起 PG 19 后执行 migrate.sh stats（可重跑），等价命令："
     echo "       $NEW_BIN/vacuumdb -U $PGUSER --all --analyze-in-stages --missing-stats-only"
     echo "       $NEW_BIN/vacuumdb -U $PGUSER --all --analyze-only"
-    echo "    2) collation 版本不一致可 REFRESH COLLATION VERSION"
-    echo "    3) 不要执行 pg_upgrade 末尾提示的 delete_old_cluster.sh：它删除的 $OLD_DATA 是旧集群，"
-    echo "       由宿主侧 migrate.sh cutover 统一删除；回退靠备份 postgresql15-backup，不靠旧集群"
+    echo "    2) 有 collation 版本警告时执行 REFRESH COLLATION VERSION"
+    echo "    3) 不要执行 delete_old_cluster.sh：旧集群由宿主侧 cutover 删除，回退靠备份"
 fi

@@ -200,8 +200,8 @@ RUN_ENV_ARG=()
 # compose 用 ${PROJECT_NAME} 作栈名（由本脚本注入 COMPOSE_PROJECT_NAME），容器带 stack
 # 标签、归到该栈，Docker Desktop 里与正式容器同栈、省略前缀显示。
 ensure_src_container() {
-    log "启动源端临时 PG15 容器（compose service pg-upgrade-src，挂 $OLD_DIR）"
-    vlog "执行: COMPOSE_PROJECT_NAME=$PROJECT docker compose up -d pg-upgrade-src（栈名取自 .env 的 PROJECT_NAME）"
+    log "启动源端临时 PG15 容器: $OLD_DIR"
+    vlog "执行: COMPOSE_PROJECT_NAME=$PROJECT docker compose up -d pg-upgrade-src"
     run_quiet_all compose_ctr rm -f -s pg-upgrade-src || true
     run_quiet_all compose_ctr up -d pg-upgrade-src
     wait_ready "$CTR_SRC" "$PGUSER"
@@ -210,20 +210,20 @@ ensure_src_container() {
 # 停止源端临时容器，使 postgresql15 干净关闭（pg_upgrade 前置硬要求）。
 stop_src_container() {
     if container_exists "$CTR_SRC"; then
-        log "停止源端临时容器 $CTR_SRC（使旧集群干净关闭）"
+        log "停止源端临时容器 $CTR_SRC"
         run_quiet_all compose_ctr stop pg-upgrade-src || true
         run_quiet_all compose_ctr rm -f -s pg-upgrade-src || true
     fi
     # docker stop 偶尔残留陈旧 postmaster.pid；此时旧集群确已关闭，删除安全。
     if [ -f "$OLD_DIR/postmaster.pid" ]; then
-        warn "清理旧目录残留的 postmaster.pid（容器已停）"
+        warn "清理旧目录残留的 postmaster.pid"
         rm -f "$OLD_DIR/postmaster.pid"
     fi
 }
 
 ensure_dst_container() {
-    log "启动目标临时 PG19 容器（compose service pg-upgrade-dst，挂 $NEW_DIR）"
-    vlog "执行: COMPOSE_PROJECT_NAME=$PROJECT docker compose up -d pg-upgrade-dst（栈名取自 .env 的 PROJECT_NAME）"
+    log "启动目标临时 PG19 容器: $NEW_DIR"
+    vlog "执行: COMPOSE_PROJECT_NAME=$PROJECT docker compose up -d pg-upgrade-dst"
     run_quiet_all compose_ctr rm -f -s pg-upgrade-dst || true
     run_quiet_all compose_ctr up -d pg-upgrade-dst
     wait_ready "$CTR_DST" "$PGUSER"
@@ -245,13 +245,13 @@ cleanup_temp_containers() {
 
 # ---------------------------------------------------------------- rename
 stage_rename() {
-    log "阶段: rename —— 先备份原 PG15 目录，再把 postgresql 改名为 postgresql15"
+    log "阶段: rename —— 备份并改名 PG15 目录"
     local src="$NEW_DIR" dst="$OLD_DIR"
     if [ ! -e "$src" ] && [ -f "$dst/PG_VERSION" ]; then
         if [ -f "$BACKUP_DIR/PG_VERSION" ]; then
-            log "已改名且恢复备份已就位，跳过"
+            log "已改名，恢复备份就位，跳过"
         else
-            warn "已改名但恢复备份不存在: $BACKUP_DIR（源目录已不在，无法补做）"
+            warn "已改名但恢复备份不存在: $BACKUP_DIR，无法补做"
         fi
         return 0
     fi
@@ -266,7 +266,7 @@ stage_rename() {
         [ -f "$BACKUP_DIR/PG_VERSION" ] || die "备份目录已存在但不是 PG15 数据目录: $BACKUP_DIR"
         log "恢复备份已存在，跳过复制: $BACKUP_DIR"
     else
-        log "备份原 PG15 数据目录到 $BACKUP_DIR（用于恢复）"
+        log "备份原 PG15 数据目录到 $BACKUP_DIR"
         vlog "执行: cp -a $src $BACKUP_DIR"
         cp -a "$src" "$BACKUP_DIR"
         log "备份完成: $BACKUP_DIR ($(du -sh "$BACKUP_DIR" | cut -f1))"
@@ -303,7 +303,7 @@ scan_missing_indexes() {
 }
 
 stage_repair() {
-    log "阶段: repair —— 检查恢复备份，动态发现并重建缺失索引"
+    log "阶段: repair —— 发现并重建缺失索引"
     [ -f "$OLD_DIR/PG_VERSION" ] || die "迁移来源无 PG_VERSION: $OLD_DIR"
     [ "$(cat "$OLD_DIR/PG_VERSION")" = "15" ] || die "$OLD_DIR 不是 PG15 数据目录"
     [ -f "$BACKUP_DIR/PG_VERSION" ] || die "恢复备份不存在或不是 PG15: $BACKUP_DIR"
@@ -311,7 +311,7 @@ stage_repair() {
     log "恢复备份就位: $BACKUP_DIR"
     ensure_src_container
 
-    log "扫描所有库的索引（catalog 有记录但 pg_relation_size=0 视为文件缺失）"
+    log "扫描所有库的索引"
     local broken rows dbs_to_fix db qdb
     broken="$(scan_missing_indexes)"
     if [ -z "$broken" ]; then
@@ -355,7 +355,7 @@ stage_repair() {
 # ---------------------------------------------------------------- check / upgrade
 # pg_upgrade 要求旧集群干净关闭；开头 stop 是兜底，防上次异常中断残留的源容器。
 stage_check() {
-    log "阶段: check —— pg_upgrade --check 只读预检（不迁移数据）"
+    log "阶段: check —— pg_upgrade 只读预检"
     [ -f "$OLD_DIR/PG_VERSION" ] || die "旧目录无 PG_VERSION，先执行 rename"
     stop_src_container
 
@@ -373,32 +373,31 @@ stage_check() {
     bash "$SCRIPT_DIR/helpers/upgrade.sh" --check "${RUN_ENV_ARG[@]}" || check_rc=$?
 
     if [ "$pre_existed" -eq 0 ] && [ -f "$NEW_PGDATA/PG_VERSION" ]; then
-        log "清理 check 阶段 initdb 的临时空集群 $NEW_PGDATA（避免阻塞 upgrade）"
+        log "清理 check 阶段的临时空集群 $NEW_PGDATA"
         rm -rf "$NEW_PGDATA"
         rmdir "$NEW_DIR" 2>/dev/null || true
-        log "临时空集群已清理；upgrade 无需手动清空新目录"
+        log "临时空集群已清理"
     elif [ "$pre_existed" -eq 1 ]; then
-        warn "check 前新目录已存在（PG_VERSION=$(cat "$NEW_PGDATA/PG_VERSION" 2>/dev/null)），未自动清理；"
-        warn "若这是上次真实升级的数据，先确认无需保留，再手动清空 $NEW_DIR 后执行 upgrade"
+        warn "check 前新目录已存在（PG_VERSION=$(cat "$NEW_PGDATA/PG_VERSION" 2>/dev/null)），未自动清理，详见 README 第五节"
     fi
 
     [ "$check_rc" -eq 0 ] || die "check 未通过（退出码 $check_rc），本次空壳已清理，修正后可干净重跑"
-    log "check 已通过（退出码 0），下一步可执行 upgrade"
+    log "check 已通过，下一步: upgrade"
 }
 
 stage_upgrade() {
-    log "阶段: upgrade —— pg_upgrade --run 正式升级（--copy）"
-    warn "确认已完成备份、旧集群干净关闭、新目录为空；--copy 需双份磁盘"
+    log "阶段: upgrade —— pg_upgrade 正式升级"
+    warn "确认备份已完成、旧集群已关闭、新目录为空，且磁盘空间充足"
     [ -f "$OLD_DIR/PG_VERSION" ] || die "旧目录无 PG_VERSION，先执行 rename"
     [ ! -e "$NEW_PGDATA/PG_VERSION" ] || die "$NEW_PGDATA 已初始化，请先清空 postgresql 目录"
     stop_src_container
     bash "$SCRIPT_DIR/helpers/upgrade.sh" --run "${RUN_ENV_ARG[@]}"
-    log "下一步: verify（定义级验证通过后才 cutover）"
+    log "下一步: verify"
 }
 
 # ---------------------------------------------------------------- verify
 stage_verify() {
-    log "阶段: verify —— 定义级对象比对（两端都是已起的 PG15/PG19 容器）"
+    log "阶段: verify —— 定义级对象比对"
     [ -f "$NEW_PGDATA/PG_VERSION" ] || die "新集群未就绪: $NEW_PGDATA，先执行 upgrade"
     [ "$(cat "$NEW_PGDATA/PG_VERSION")" = "19" ] || die "$NEW_PGDATA 不是 PG19"
 
@@ -412,7 +411,7 @@ stage_verify() {
     stop_dst_container
 
     [ "$verify_rc" -eq 0 ] || die "定义级验证存在差异，不要 cutover"
-    log "定义级验证全部通过 ✓  可继续 cutover"
+    log "定义级验证全部通过 ✓"
 }
 
 # ---------------------------------------------------------------- stats
@@ -424,10 +423,10 @@ stage_stats() {
     container_running "$CTR_OFFICIAL" || die "正式容器 $CTR_OFFICIAL 未运行，先用升级版本启动 19（cargo make app-java-up）"
     wait_ready "$CTR_OFFICIAL" "$PGUSER"
 
-    log "vacuumdb --all --analyze-in-stages --missing-stats-only"
+    log "补做统计: 分阶段 analyze"
     docker exec -u postgres "$CTR_OFFICIAL" \
         vacuumdb -U "$PGUSER" --all --analyze-in-stages --missing-stats-only || return 1
-    log "vacuumdb --all --analyze-only"
+    log "补做统计: 完整 analyze"
     docker exec -u postgres "$CTR_OFFICIAL" \
         vacuumdb -U "$PGUSER" --all --analyze-only || return 1
     log "统计信息补齐完成 ✓"
@@ -436,7 +435,7 @@ stage_stats() {
 # ---------------------------------------------------------------- cutover
 stage_cutover() {
     require_yes
-    log "阶段: cutover —— 收尾清理 + 校验 + 删旧集群（不碰 compose、不启容器；需 --yes 已确认）"
+    log "阶段: cutover —— 收尾清理并删除旧集群"
     [ -f "$NEW_PGDATA/PG_VERSION" ] || die "$NEW_PGDATA 未初始化，先执行 upgrade"
     [ "$(cat "$NEW_PGDATA/PG_VERSION")" = "19" ] || die "$NEW_PGDATA 不是 PG19"
 
@@ -448,35 +447,34 @@ stage_cutover() {
     # postgresql service 名、15 用 profile 隔离。脚本不改 compose；数据目录必须
     # 没有容器占用，否则 cargo make 起 19 会冲突、也无法删旧集群。各阶段已自清，
     # 这里兜底清掉异常中断可能残留的容器。
-    log "兜底清理可能残留的临时容器（释放数据目录）"
+    log "清理可能残留的临时容器"
     stop_src_container
     stop_dst_container
 
-    log "校验新数据目录版本: $NEW_PGDATA/PG_VERSION = $(cat "$NEW_PGDATA/PG_VERSION")"
+    log "校验新数据目录版本: $(cat "$NEW_PGDATA/PG_VERSION")"
 
     # 回退靠 backup，不靠旧集群；verify 已过、备份已确认，旧集群可以删。
     if [ -e "$OLD_DIR" ]; then
-        log "删除旧集群目录 $OLD_DIR（回退源是备份 $BACKUP_DIR，已确认就位）"
+        log "删除旧集群目录 $OLD_DIR"
         rm -rf "$OLD_DIR"
     fi
 
-    log "收尾完成。下一步：部署升级 tag 版本，cargo make app-java-up 直接起 19，再执行 stats 补统计"
-    log "数据层终态: postgresql(PG19) + postgresql15-backup(回退源)；postgresql15 已删除"
+    log "收尾完成，下一步见 README 步骤 8（部署升级配置、起 19、补统计）"
 }
 
 # ---------------------------------------------------------------- rollback
 stage_rollback() {
     require_yes
-    log "阶段: rollback —— 停容器后用备份恢复 postgresql/ 数据目录（不碰 compose、不启容器；需 --yes 已确认）"
+    log "阶段: rollback —— 用备份恢复 postgresql/ 数据目录"
     [ -f "$BACKUP_DIR/PG_VERSION" ] || die "恢复备份不存在或不是 PG 数据目录: $BACKUP_DIR"
     [ "$(cat "$BACKUP_DIR/PG_VERSION")" = "15" ] || die "恢复备份不是 PG15: $BACKUP_DIR"
 
     # 数据目录正被容器占用时 cp -a 会写坏数据，必须先停所有挂 postgresql/ 的容器。
-    log "停止相关容器（正式容器 + 可能残留的临时容器）"
+    log "停止相关容器"
     stop_src_container
     stop_dst_container
     if container_exists "$CTR_OFFICIAL" && container_running "$CTR_OFFICIAL"; then
-        die "正式容器 $CTR_OFFICIAL 仍在运行，先停应用与容器再 rollback（数据目录被占用无法安全替换）"
+        die "正式容器 $CTR_OFFICIAL 仍在运行，先停应用与容器再 rollback"
     fi
     run_quiet_all docker rm -f "$CTR_OFFICIAL" || true
 
@@ -484,16 +482,14 @@ stage_rollback() {
     # 回退是因为数据有问题，PG19 现场留着也没用，所以不保留；备份本身不删，保持原样。
     # 恢复源是 postgresql15-backup：rename 时复制、从未被容器挂载，是干净的 PG15 数据。
     if [ -e "$NEW_DIR" ]; then
-        log "删除当前 PG19 数据目录 $NEW_DIR（回退是因为数据有问题，不留现场）"
+        log "删除当前 PG19 数据目录 $NEW_DIR"
         rm -rf "$NEW_DIR"
     fi
     log "从备份恢复: $BACKUP_DIR -> $NEW_DIR"
     cp -a "$BACKUP_DIR" "$NEW_DIR"
     [ "$(cat "$NEW_DIR/PG_VERSION" 2>/dev/null)" = "15" ] || die "恢复后校验失败：$NEW_DIR 不是 PG15"
 
-    log "数据回退完成: postgresql/ 已是 PG15 数据目录"
-    log "下一步：部署升级前的版本配置（旧 compose 的 postgresql service 变回 postgres:15），cargo make app-java-up 启动"
-    log "配置回退由部署流程完成（把旧版配置发布上去，不要求部署机有 git），脚本不改 compose；备份 $BACKUP_DIR 保留原样"
+    log "数据已回退为 PG15，下一步见 README 第四节（部署旧配置并启动）"
 }
 
 load_env
