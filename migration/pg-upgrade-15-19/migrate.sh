@@ -368,6 +368,15 @@ stage_check() {
     local check_rc=0
     bash "$SCRIPT_DIR/helpers/upgrade.sh" --check "${RUN_ENV_ARG[@]}" || check_rc=$?
 
+    # 失败时先输出 pg_upgrade 的 server.log：下一步会删掉整个 NEW_PGDATA，
+    # 不先打出来就丢了定位旧集群启动失败的关键日志。
+    if [ "$check_rc" -ne 0 ]; then
+        find "$NEW_PGDATA/pg_upgrade_output.d" -name 'pg_upgrade_server.log' -type f -print 2>/dev/null | while IFS= read -r f; do
+            echo "--- pg_upgrade server 日志: $f ---" >&2
+            tail -n 80 "$f" >&2 || true
+        done
+    fi
+
     if [ "$pre_existed" -eq 0 ] && [ -f "$NEW_PGDATA/PG_VERSION" ]; then
         log "清理 check 阶段的临时空集群 $NEW_PGDATA"
         rm -rf "$NEW_PGDATA"
