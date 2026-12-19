@@ -13,10 +13,10 @@
 #   - 必须先由 bash 解开 \\ -> \，再转成 /，compose 插值才正确。
 #
 # 用法:
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --check     # 只读预检（默认，安全）
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --run       # 正式升级（--copy 复制数据，需先备份）
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --dry-run   # 只打印解析结果与 compose 配置，不执行
-#   bash migration/pg-upgrade-15-19/helpers/upgrade.sh --help
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --check     # 只读预检（默认，安全）
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --run       # 正式升级（--copy 复制数据，需先备份）
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --dry-run   # 只打印解析结果与 compose 配置，不执行
+#   bash tools/pg-upgrade-15-19/helpers/upgrade.sh --help
 # ============================================================
 set -euo pipefail
 
@@ -30,8 +30,8 @@ usage() {
 PostgreSQL 15 -> 19 升级驱动（--check / --run）
 
 用法:
-  bash migration/pg-upgrade-15-19/helpers/upgrade.sh [--check|--run|--dry-run] [--env-file <path>]
-  bash migration/pg-upgrade-15-19/helpers/upgrade.sh --help
+  bash tools/pg-upgrade-15-19/helpers/upgrade.sh [--check|--run|--dry-run] [--env-file <path>]
+  bash tools/pg-upgrade-15-19/helpers/upgrade.sh --help
 
 模式（互斥，默认 --check）:
   --check     pg_upgrade --check 只读预检，不迁移数据。安全，可反复跑。
@@ -163,13 +163,14 @@ trap cleanup_toolchain EXIT
 # 先起固化容器（compose 里覆盖为常驻命令，不跑 postgres），再 docker exec 跑 tar，
 # 绕开 docker cp 对逃逸符号链接的拦截：postgres:15 的
 # /usr/share/postgresql/15/postgresql.conf.sample 指向目录外的
-# ../postgresql.conf.sample，Linux 原生 Docker Engine 的 docker cp 会
-# 报 invalid symlink 并中断，tar 则原样保留链接、不受影响。
+# ../postgresql.conf.sample，Linux 原生 Docker Engine 的 docker cp 会报 invalid symlink 并中断。
+# tar 打包加 -h 解引用：该链接导出后悬空，MSYS2 的 tar 创建时会报 ENOENT；
+# 解引用成普通文件跨平台一致，也不在导出目录里留下悬空链接。
 # MSYS2_ARG_CONV_EXCL 防 Git Bash 改写 -C 的容器内路径和 Windows 路径；
 # 宿主 tar 在子 shell 里 cd 到目标目录，避开 -C 的路径转换。
 MSYS2_ARG_CONV_EXCL='*' docker compose -f "$COMPOSE_FILE_WIN" up -d pg15-toolchain
-( cd "$PG15_LIB_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -C /usr/lib/postgresql/15 -cf - . | tar -xf - )
-( cd "$PG15_SHARE_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -C /usr/share/postgresql/15 -cf - . | tar -xf - )
+( cd "$PG15_LIB_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -h -C /usr/lib/postgresql/15 -cf - . | tar -xf - )
+( cd "$PG15_SHARE_DIR" && MSYS2_ARG_CONV_EXCL='*' docker exec "$CTR_TOOLCHAIN" tar -h -C /usr/share/postgresql/15 -cf - . | tar -xf - )
 trap - EXIT
 cleanup_toolchain
 log "工具链导出完成: $INSTALL_ROOT"

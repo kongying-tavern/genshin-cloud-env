@@ -25,8 +25,8 @@
 #   cutover 阶段会删除旧集群 postgresql15/；回退靠 backup，不靠旧集群
 #
 # 用法:
-#   bash migration/pg-upgrade-15-19/migrate.sh <stage> [--yes] [--env-file <path>] [--verbose]
-#   bash migration/pg-upgrade-15-19/migrate.sh --help
+#   bash tools/pg-upgrade-15-19/migrate.sh <stage> [--yes] [--env-file <path>] [--verbose]
+#   bash tools/pg-upgrade-15-19/migrate.sh --help
 # ============================================================
 set -euo pipefail
 
@@ -46,8 +46,8 @@ usage() {
 全流程：PostgreSQL 15 -> 19 数据库升级
 
 用法:
-  bash migration/pg-upgrade-15-19/migrate.sh <stage> [--yes] [--env-file <path>] [--verbose]
-  bash migration/pg-upgrade-15-19/migrate.sh --help
+  bash tools/pg-upgrade-15-19/migrate.sh <stage> [--yes] [--env-file <path>] [--verbose]
+  bash tools/pg-upgrade-15-19/migrate.sh --help
 
 阶段（按顺序，均可幂等重跑）:
   rename    备份原 PG15 目录，再把 postgresql 改名为 postgresql15
@@ -512,6 +512,6 @@ case "$STAGE" in
     rollback) stage_rollback ;;
     *) echo "未知 stage: $STAGE" >&2
        echo "可用: rename | repair | check | upgrade | verify | cutover | stats | rollback" >&2
-       echo "完整说明: bash migration/pg-upgrade-15-19/migrate.sh --help" >&2
+       echo "完整说明: bash tools/pg-upgrade-15-19/migrate.sh --help" >&2
        exit 2 ;;
 esac

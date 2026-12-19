@@ -13,7 +13,7 @@
 ### 目录结构
 
 ```
-migration/pg-upgrade-15-19/
+tools/pg-upgrade-15-19/
   README.md               # 本文：操作说明 + 迁移验证标准
   migrate.sh              # 全流程入口：rename/repair/check/upgrade/verify/stats/cutover/rollback
   helpers/                # 辅助脚本：由 migrate.sh 调用，不直接对操作者暴露
@@ -97,7 +97,7 @@ migration/pg-upgrade-15-19/
 ### 步骤 1 — rename
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh rename
+bash tools/pg-upgrade-15-19/migrate.sh rename
 ```
 
 先把 `${DATA_DIR}/postgresql` 完整复制到 `postgresql15-backup/`，再改名为 `postgresql15/`；校验源是 PG15、目标不存在、正式容器已停止。幂等：若已改名且备份就位则跳过。
@@ -107,7 +107,7 @@ bash migration/pg-upgrade-15-19/migrate.sh rename
 ### 步骤 2 — repair
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh repair
+bash tools/pg-upgrade-15-19/migrate.sh repair
 ```
 
 源库可能因临时崩溃丢过索引文件（表现为 `pg_dump` 报 `could not open file`，pg_upgrade 也会因缺索引失败）。脚本逐库找出物理文件缺失的索引并重建：
@@ -122,7 +122,7 @@ bash migration/pg-upgrade-15-19/migrate.sh repair
 ### 步骤 3 — check
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh check
+bash tools/pg-upgrade-15-19/migrate.sh check
 ```
 
 执行 `pg_upgrade --check` 只读预检。命令以退出码 0 结束即表示预检通过，可直接执行 `upgrade`；失败脚本会报错退出。安全、可反复执行，不迁移数据。
@@ -132,7 +132,7 @@ bash migration/pg-upgrade-15-19/migrate.sh check
 ### 步骤 4 — upgrade
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh upgrade
+bash tools/pg-upgrade-15-19/migrate.sh upgrade
 ```
 
 执行 `pg_upgrade --copy`：在 `postgresql/` 初始化 PG19 新集群，再把旧集群数据文件复制进去。
@@ -140,7 +140,7 @@ bash migration/pg-upgrade-15-19/migrate.sh upgrade
 ### 步骤 5 — verify
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh verify
+bash tools/pg-upgrade-15-19/migrate.sh verify
 ```
 
 启动源端（`postgresql15/`，PG15）与目标端（`postgresql/`，PG19）两个容器，逐库比对两端的库、对象定义与表数据行数，确认迁移过来的对象在新集群里一致。比对项与通过标准见第七节；任一项不一致就停止，不要执行 `cutover`。
@@ -155,7 +155,7 @@ bash migration/pg-upgrade-15-19/migrate.sh verify
 ### 步骤 7 — cutover
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh cutover --yes
+bash tools/pg-upgrade-15-19/migrate.sh cutover --yes
 ```
 
 `verify` 通过后执行。`cutover` 不改 compose、不启动正式容器——谁是主库由部署的配置版本决定（见"PG 15 / 19 定义并存"）。它做三件事：
@@ -180,7 +180,7 @@ bash migration/pg-upgrade-15-19/migrate.sh cutover --yes
 也可调用脚本，幂等，失败或想再刷新随时重新运行：
 
 ```bash
-bash migration/pg-upgrade-15-19/migrate.sh stats
+bash tools/pg-upgrade-15-19/migrate.sh stats
 ```
 
 按验收清单核对核心接口、数据，并用 `SHOW server_version;` 确认是 19。若新库报告 collation 版本警告（源库与镜像 libc 版本不同），可执行 `REFRESH COLLATION VERSION` 刷新，不影响升级。
@@ -210,7 +210,7 @@ bash migration/pg-upgrade-15-19/migrate.sh stats
 `rollback` 前先停止容器（应用 + 挂载 `postgresql/` 的容器），否则数据目录被占用无法安全替换。完整顺序：
 
 1. 停止应用、停止挂载 `postgresql/` 的容器；
-2. `bash migration/pg-upgrade-15-19/migrate.sh rollback --yes`（脚本停止临时容器、删除当前 PG19 数据、从 `postgresql15-backup/` 覆盖恢复成 `postgresql/`、备份保留；正式容器若仍在运行脚本会报错退出，所以第 1 步必须先停）；
+2. `bash tools/pg-upgrade-15-19/migrate.sh rollback --yes`（脚本停止临时容器、删除当前 PG19 数据、从 `postgresql15-backup/` 覆盖恢复成 `postgresql/`、备份保留；正式容器若仍在运行脚本会报错退出，所以第 1 步必须先停）；
 3. 部署升级前的版本配置（旧 compose；把旧版配置发布上去，不要求部署机有 git）；
 4. `cargo make app-java-up` 启动，按旧版本验收。
 
