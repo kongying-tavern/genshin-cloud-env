@@ -46,7 +46,12 @@ tools/pg-upgrade-15-19/
 
 ### PG15 连接认证
 
-PG15 集群 `postgresql15/` 来自正式服务器的原始数据目录，其 `pg_hba.conf` 的 `local` 规则是 `peer`。容器内系统用户与业务用户 `PGSQL_USER` 不同名，走 Unix socket 会被 peer 认证拒绝。连接 PG15 的 psql 必须显式 `-h 127.0.0.1` 走 TCP，命中 `scram-sha-256` 规则，`PGPASSWORD` 才会生效。PG19 集群由官方镜像 `initdb` 生成，`local` 规则是 `trust`，不受此约束。
+PG15 集群 `postgresql15/` 来自正式服务器的原始数据目录，其 `pg_hba.conf` 的 `local` 规则是 `peer`。容器内系统用户与业务用户 `PGSQL_USER` 不同名，走 Unix socket 会被 peer 认证拒绝。PG19 集群由官方镜像 `initdb` 生成，`local` 规则是 `trust`，不受此约束。
+
+两类连接分别处理：
+
+- **repair / verify 的 psql**：显式 `-h 127.0.0.1` 走 TCP，命中 `scram-sha-256` 规则，`PGPASSWORD` 才会生效。
+- **check / upgrade 的 pg_upgrade**：工具强制以 Unix socket 连接旧集群，`-h` 对其内部连接无效。入口脚本在启动阶段把 PG15 的 `local all all` 规则从 `peer` 改为 `trust`，`host` 的 scram 规则不变。改动写在宿主机 `postgresql15/pg_hba.conf`，保留到 cutover 删除旧集群。回退用的 `postgresql15-backup` 是 rename 时的干净副本，不受影响。
 
 ### PG18+ 挂载点差异
 
