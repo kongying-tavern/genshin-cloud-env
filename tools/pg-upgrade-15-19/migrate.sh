@@ -284,14 +284,16 @@ stage_rename() {
 scan_missing_indexes() {
     local dbs db rows
     vlog "扫描库清单: SELECT datname FROM pg_database WHERE datallowconn"
+    # 显式 -h 走 TCP。旧集群 pg_hba 的 local 规则是 peer，容器内系统用户与业务用户
+    # 不同名，socket 连接会被 peer 认证拒绝。PGPASSWORD 只对 TCP 的 scram 规则生效。
     dbs=$(docker exec -e PGPASSWORD="$PGPASS" "$CTR_SRC" \
-        psql -U "$PGUSER" -d postgres -Atc \
+        psql -h 127.0.0.1 -U "$PGUSER" -d postgres -Atc \
         "SELECT datname FROM pg_database WHERE datallowconn;" 2>/dev/null) || return 1
     vlog "可连接库: $(printf '%s' "$dbs" | tr '\n' ' ')"
     while IFS= read -r db; do
         [ -n "$db" ] || continue
         rows=$(docker exec -e PGPASSWORD="$PGPASS" "$CTR_SRC" \
-            psql -U "$PGUSER" -d "$db" -Atc \
+            psql -h 127.0.0.1 -U "$PGUSER" -d "$db" -Atc \
             "SELECT current_database()||'|'||oid||'|'||relname||'|'||relfilenode \
              FROM pg_class WHERE relkind='i' AND relfilenode<>0 AND pg_relation_size(oid)=0;" \
             2>/dev/null) || continue
@@ -323,17 +325,17 @@ stage_repair() {
         while IFS= read -r db; do
             [ -n "$db" ] || continue
             qdb="$(docker exec -e PGPASSWORD="$PGPASS" "$CTR_SRC" \
-                psql -U "$PGUSER" -d postgres -Atc "SELECT quote_ident('$db');")"
+                psql -h 127.0.0.1 -U "$PGUSER" -d postgres -Atc "SELECT quote_ident('$db');")"
             log "重建库 [$db] 的全部索引: REINDEX DATABASE $qdb"
             vlog "执行: docker exec ... psql -d $db -c 'REINDEX DATABASE $qdb;'"
             # REINDEX DATABASE 只能重建当前连接的库，必须 -d "$db" 连到目标库。
             if [ "$VERBOSE" -eq 1 ]; then
                 docker exec -e PGPASSWORD="$PGPASS" "$CTR_SRC" \
-                    psql -U "$PGUSER" -d "$db" -v ON_ERROR_STOP=1 -c "REINDEX DATABASE $qdb;" \
+                    psql -h 127.0.0.1 -U "$PGUSER" -d "$db" -v ON_ERROR_STOP=1 -c "REINDEX DATABASE $qdb;" \
                     2>&1 || true
             else
                 docker exec -e PGPASSWORD="$PGPASS" "$CTR_SRC" \
-                    psql -U "$PGUSER" -d "$db" -v ON_ERROR_STOP=1 -c "REINDEX DATABASE $qdb;" \
+                    psql -h 127.0.0.1 -U "$PGUSER" -d "$db" -v ON_ERROR_STOP=1 -c "REINDEX DATABASE $qdb;" \
                     2>&1 | grep -v -E 'WARNING|DETAIL|HINT|Rebuild' || true
             fi
         done <<< "$dbs_to_fix"

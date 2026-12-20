@@ -44,6 +44,10 @@ tools/pg-upgrade-15-19/
 - 每个阶段结束前销毁自己启动的临时容器，下次使用时重新创建，不复用、不残留。
 - 无论阶段成功还是失败（含中途异常退出）都会清理，无需人工介入。
 
+### PG15 连接认证
+
+PG15 集群 `postgresql15/` 来自正式服务器的原始数据目录，其 `pg_hba.conf` 的 `local` 规则是 `peer`。容器内系统用户与业务用户 `PGSQL_USER` 不同名，走 Unix socket 会被 peer 认证拒绝。连接 PG15 的 psql 必须显式 `-h 127.0.0.1` 走 TCP，命中 `scram-sha-256` 规则，`PGPASSWORD` 才会生效。PG19 集群由官方镜像 `initdb` 生成，`local` 规则是 `trust`，不受此约束。
+
 ### PG18+ 挂载点差异
 
 `postgres:18` 起官方镜像改了数据目录布局（`docker-library/postgres#1259`），`PGDATA` 默认值从 `/var/lib/postgresql/data` 变为按主版本分的 `/var/lib/postgresql/<major>/docker`。本方案里两个集群的挂载如下：
