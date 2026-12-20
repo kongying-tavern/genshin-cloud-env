@@ -5,7 +5,8 @@
 #
 # 必须满足的配置约束（pg_upgrade --check 通过后即为有效配置）：
 #   - 新集群 initdb 必须 --no-data-checksums（源库 data_checksums=off，PG19 默认 on）
-#   - 新集群 bootstrap superuser 必须同名（源库用户，由 PGUSER 注入，不写死）
+#   - 新集群 bootstrap superuser 必须与旧集群同名（oid 10 的 install user，由脚本从旧
+#     集群自动探测。业务用户 PGUSER 由 pg_upgrade 迁移角色带过来，不参与 install）
 #   - PG15 安装目录挂标准路径 /usr/lib/postgresql/15，二进制才能找到自己的 lib
 #   - socketdir 用 /tmp 避开当前目录权限问题
 #
@@ -62,14 +63,34 @@ if [ -e "$OLD_DATA/postmaster.pid" ]; then
     exit 1
 fi
 
+# 探测旧集群 oid 10 的 bootstrap superuser，作为两端 install user。
+# pg_upgrade 的 -U 与新集群 initdb --username 必须同名且同为 oid 10，与业务用户无关。
+# 用 PG15 单用户模式读取 pg_authid：它绕过 pg_hba，session user 固定为 oid 1 且
+# 隐含 superuser，无需密码也不受 local peer 影响，本地 initdb 与 PGDG 包安装都适用。
+# 单用户模式必须连一个已存在的库才能读 pg_authid（系统共享表，跨库可见），
+# 无法零依赖库名。template1 与 postgres 均为 initdb 必建，依次尝试，任一成功即用。
+DETECTED_USER=""
+for probe_db in template1 postgres; do
+    DETECTED_USER="$(printf 'SELECT rolname FROM pg_authid WHERE oid = 10;\n' \
+        | "$OLD_BIN/postgres" --single -D "$OLD_DATA" "$probe_db" 2>/dev/null \
+        | sed -n 's/.*rolname = "\([^"]*\)".*/\1/p' | head -n 1)" || true
+    [ -n "$DETECTED_USER" ] && break
+done
+if [ -z "$DETECTED_USER" ]; then
+    echo "ERROR: 无法从旧集群探测 install user (oid 10)，数据目录可能损坏或权限不足" >&2
+    exit 1
+fi
+INSTALL_USER="$DETECTED_USER"
+echo "==> 探测旧集群 install user (oid 10): $INSTALL_USER"
+
 # 新集群数据目录就是挂载点 $NEW_DATA = /var/lib/postgresql/19/docker（宿主 postgresql/ 根）。
 # initdb 到一个空的 NEW_DATA；若已初始化则复用。
 if [ ! -f "$NEW_DATA/PG_VERSION" ]; then
-    echo "==> initdb 新集群到 $NEW_DATA（--no-data-checksums, superuser=$PGUSER）"
+    echo "==> initdb 新集群到 $NEW_DATA（--no-data-checksums, superuser=$INSTALL_USER）"
     mkdir -p "$NEW_DATA"
     "$NEW_BIN/initdb" -D "$NEW_DATA" \
         --no-data-checksums \
-        --username="$PGUSER" \
+        --username="$INSTALL_USER" \
         --auth=trust
 else
     echo "==> 新集群已存在 (PG_VERSION=$(cat "$NEW_DATA/PG_VERSION"))，跳过 initdb"
@@ -81,7 +102,7 @@ set -- \
     --new-bindir="$NEW_BIN" \
     --old-datadir="$OLD_DATA" \
     --new-datadir="$NEW_DATA" \
-    --username="$PGUSER" \
+    --username="$INSTALL_USER" \
     --socketdir=/tmp \
     --no-sync
 
