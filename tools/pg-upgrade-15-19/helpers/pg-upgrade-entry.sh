@@ -32,6 +32,14 @@ if [ "$(id -u)" = "0" ]; then
     # pg_ctl 启动旧集群时会报 "data directory has invalid permissions"。
     chmod 700 "$OLD_DATA" 2>/dev/null || true
     chmod 700 "$NEW_DATA" 2>/dev/null || true
+    # 旧集群 pg_hba 的 local 规则是 peer，pg_upgrade 强制走 Unix socket 且以业务
+    # 用户连入，容器内系统用户 postgres 与业务用户不同名会被 peer 认证拒绝。
+    # 这里只把 local all all 的 peer 改为 trust，host 的 scram 规则保持不变。
+    OLD_HBA="$OLD_DATA/pg_hba.conf"
+    if [ -f "$OLD_HBA" ]; then
+        sed -i -E 's/^(local[[:space:]]+all[[:space:]]+all[[:space:]]+)peer([[:space:]]|$)/\1trust\2/' "$OLD_HBA"
+        chown postgres:postgres "$OLD_HBA"
+    fi
     exec su postgres -s /bin/sh -c "sh $0"
 fi
 
