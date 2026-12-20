@@ -429,12 +429,22 @@ stage_stats() {
     container_running "$CTR_OFFICIAL" || die "正式容器 $CTR_OFFICIAL 未运行，先用升级版本启动 19（cargo make app-java-up）"
     wait_ready "$CTR_OFFICIAL" "$PGUSER"
 
+    # vacuumdb --analyze-in-stages --missing-stats-only 要读 pg_statistic，需 superuser。
+    # 业务用户 PGUSER 在正式环境不是 superuser，改用探测出的 oid 10 bootstrap superuser。
+    # 容器内 local 规则是 trust，走 socket 无需密码，pg_roles 对普通用户可读。
+    local su
+    su="$(docker exec -u postgres "$CTR_OFFICIAL" \
+        psql -U "$PGUSER" -d postgres -Atc "SELECT rolname FROM pg_roles WHERE oid = 10;" | tr -d '\r')" \
+        || die "探测 superuser 失败"
+    [ -n "$su" ] || die "探测 superuser 为空"
+    log "以 superuser $su 补做统计"
+
     log "补做统计: 分阶段 analyze"
     docker exec -u postgres "$CTR_OFFICIAL" \
-        vacuumdb -U "$PGUSER" --all --analyze-in-stages --missing-stats-only || return 1
+        vacuumdb -U "$su" --all --analyze-in-stages --missing-stats-only || return 1
     log "补做统计: 完整 analyze"
     docker exec -u postgres "$CTR_OFFICIAL" \
-        vacuumdb -U "$PGUSER" --all --analyze-only || return 1
+        vacuumdb -U "$su" --all --analyze-only || return 1
     log "统计信息补齐完成 ✓"
 }
 
