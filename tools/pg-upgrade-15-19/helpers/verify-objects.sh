@@ -59,7 +59,9 @@ TRIGS_SQL="SELECT quote_ident(n.nspname)||'.'||quote_ident(c.relname)||'|'||quot
 # 避免把"连不上"伪装成空结果，导致两端 diff 全空的假通过。
 q() {
     local out rc
-    out="$(docker exec -e PGPASSWORD="$PGPASS" "$1" psql -U "$PGUSER" -d "$2" -Atc "$3" 2>/dev/null)" && rc=0 || rc=$?
+    # 显式 -h 走 TCP。源端旧集群 pg_hba 的 local 规则是 peer，容器内系统用户与业务
+    # 用户不同名，socket 连接会被 peer 认证拒绝。PGPASSWORD 只对 TCP 的 scram 规则生效。
+    out="$(docker exec -e PGPASSWORD="$PGPASS" "$1" psql -h 127.0.0.1 -U "$PGUSER" -d "$2" -Atc "$3" 2>/dev/null)" && rc=0 || rc=$?
     if [ "$rc" -ne 0 ] && [ -z "$out" ]; then
         echo "ERROR: 查询失败（容器 $1 / 库 $2 / rc=$rc），拒绝生成空快照" >&2
         return 1
