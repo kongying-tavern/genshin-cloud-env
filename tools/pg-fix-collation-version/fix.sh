@@ -99,11 +99,15 @@ docker inspect -f '{{.State.Running}}' "$CTR" 2>/dev/null | grep -q true \
 PSQL_ERR="$(mktemp)"
 trap 'rm -f "$PSQL_ERR"' EXIT
 FILTER_WARN='^(WARNING:  database .* has a collation version mismatch|DETAIL:  The database was created using collation version|HINT:  Rebuild all objects in this database)'
+# 先用业务用户探测 oid 10 的 bootstrap superuser，之后统一以它执行维护操作。
+# CREATE EXTENSION amcheck / bt_index_check / REFRESH COLLATION VERSION 都需 superuser，
+# 而正式环境业务用户非 superuser；容器内 local 规则是 trust，走 socket 无需密码。
+DBUSER="$PGUSER"
 psql_q() {
     local db="$1" sql="$2" rc
     : > "$PSQL_ERR"
     docker exec -u postgres -e PGPASSWORD="$PGPASS" "$CTR" \
-        psql -U "$PGUSER" -d "$db" -v ON_ERROR_STOP=1 -Atc "$sql" 2>"$PSQL_ERR"
+        psql -U "$DBUSER" -d "$db" -v ON_ERROR_STOP=1 -Atc "$sql" 2>"$PSQL_ERR"
     rc=$?
     [ -s "$PSQL_ERR" ] && grep -v -E "$FILTER_WARN" "$PSQL_ERR" >&2 || true
     return "$rc"
@@ -123,6 +127,13 @@ sql_qualified() {
         printf '%s.%s' "$(sql_ident "$head")" "$(sql_ident "${1#*.}")"
     fi
 }
+
+# 探测真正的 superuser（oid 10 的 bootstrap superuser）作为维护连接用户。
+# 业务用户在正式环境不是 superuser，但 pg_roles 对普通用户可读，能查出 oid 10 的角色名。
+SUPERUSER="$(psql_q postgres "SELECT rolname FROM pg_roles WHERE oid = 10;")" || die "探测 superuser 失败"
+[ -n "$SUPERUSER" ] || die "探测 superuser 为空"
+DBUSER="$SUPERUSER"
+log "以 superuser $DBUSER 执行维护连接"
 
 # datcollversion 为空的库（如 template0）不参与版本追踪，须排除。
 SQL_MISMATCH="SELECT datname, datcollversion, pg_database_collation_actual_version(oid) FROM pg_database WHERE datallowconn AND datcollversion IS NOT NULL AND datcollversion <> pg_database_collation_actual_version(oid) ORDER BY datname;"
