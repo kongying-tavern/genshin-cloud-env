@@ -37,6 +37,8 @@ tools/pg-upgrade-15-19/
 
 `DATA_DIR`、`PGSQL_USER`、`PGSQL_PASS`、`PROJECT_NAME` 从项目根 `.env` 读取，也可用 `--env-file <path>` 覆盖。
 
+两端 `initdb` 的 bootstrap superuser（也是 pg_upgrade 的 `-U`）由入口脚本从旧集群 `pg_authid` 的 oid 10 自动探测，无需配置。它必须与旧集群同名且同为 oid 10，与业务用户 `PGSQL_USER` 不同。业务用户由 pg_upgrade 迁移角色带到新集群，无需在此配置。探测失败会直接报错，不做回退。
+
 ### 容器清理规范
 
 迁移各阶段用的都是独立临时容器，不启动正式容器 `${PROJECT_NAME}-postgres`（由 `cargo make` 启停）。清理遵循一条原则——**谁启动谁清理，用完即销毁**：
