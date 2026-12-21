@@ -69,10 +69,10 @@ Windows 下用 `tools/oauth2-generate-jks/oauth2-jks.ps1 generate`。
     ├── rustfs/         #   RustFS 对象存储
     │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置
-    │   ├── scripts/    #     脚本
-    │   └── src/        #     代码
+    │   └── scripts/    #     脚本
     ├── rustfs-img2webp/#   RustFS 图片转 WebP 服务
-    │   └── compose/    #     Docker Compose 相关
+    │   ├── compose/    #     Docker Compose 相关
+    │   └── src/        #     代码
     ├── minio-proxy/    #   图片 MinIO 代理服务
     │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置
