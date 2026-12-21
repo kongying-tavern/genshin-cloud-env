@@ -69,8 +69,11 @@ Windows 下用 `tools/oauth2-generate-jks/oauth2-jks.ps1 generate`。
     ├── rustfs/         #   RustFS 对象存储
     │   ├── config/     #     配置
     │   └── scripts/    #     脚本
-    └── minio-proxy/    #   图片 MinIO 代理服务
+    ├── minio-proxy/    #   图片 MinIO 代理服务
+    │   ├── compose/    #     Docker Compose 相关
+    │   ├── config/     #     配置
+    │   └── tests/      #     相关测试
+    └── rustfs-proxy/   #   RustFS 图片代理服务
         ├── compose/    #     Docker Compose 相关
-        ├── config/     #     配置
-        └── tests/      #     相关测试
+        └── config/     #     配置
 ```
