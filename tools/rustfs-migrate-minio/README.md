@@ -8,15 +8,15 @@
 
 ## 迁移流程
 
-迁移前用 `cargo make img-up` 启动 MinIO 与 RustFS 两端，迁移工具依赖两端同时在线；该命令同时启动 minio-proxy 与 rustfs-proxy。
-
-迁移完成并确认切换后，用 `cargo make minio-down` 和 `cargo make minio-proxy-down` 停止 MinIO 一侧，图片访问改走已启动的 rustfs-proxy。不要用 `cargo make img-down`，它会连同 RustFS 一起停止。
+迁移前用 `cargo make img-up` 启动 MinIO 与 RustFS 两端，该命令同时启动 minio-proxy、rustfs-proxy 与两个 img2webp。随后执行 `cargo make minio-img2webp-down` 和 `cargo make rustfs-img2webp-down` 停止两个图片转 WebP 服务，避免复制写入触发转换与队列积压。
 
 脚本没有一次完成复制和校验的子命令，按顺序分别执行：
 
 - `migrate --dry-run`：只预览复制计划，不执行复制。
 - `migrate`：复制对象，只补差异，不删除目标端独有对象，重复执行安全。运行时输出进度与汇总。
 - `verify`：逐对象对比两端，输出差异与汇总。退出码 0 表示一致，1 表示有差异，其他非零表示校验出错，便于 CI 判断。
+
+迁移完成并确认切换后，用 `cargo make rustfs-img2webp-up` 启动 RustFS 侧图片转 WebP；再用 `cargo make minio-down` 和 `cargo make minio-proxy-down` 停止 MinIO 一侧，图片访问改走已启动的 rustfs-proxy。不要用 `cargo make img-down`，它会连同 RustFS 一起停止。
 
 ## 连接配置
 
