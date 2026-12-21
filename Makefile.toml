@@ -175,13 +175,15 @@ dependencies = [
 [tasks.img-up]
 dependencies = [
     { name = "minio-up" },
+    { name = "rustfs-up" },
     { name = "minio-proxy-up" }
 ]
 
 [tasks.img-down]
 dependencies = [
     { name = "minio-proxy-down" },
-    { name = "minio-down" }
+    { name = "minio-down" },
+    { name = "rustfs-down" }
 ]
 
 # ============================================================
