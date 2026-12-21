@@ -27,6 +27,7 @@
 
 - 按功能点拆分提交，遵循 Angular Commit 格式：`<type>(<scope>): <subject>`，type 用 `feat` / `fix` / `docs` / `refactor` 等约定值。
 - 正文细节用 Markdown 无序列表逐条描述，列表项之间不加空行。
+- 正文放在单个 `-m` 内，列表项用真实换行分隔（Bash 单引号里写 `\n` 只会得到字面字符）；不要用多个 `-m`，git 会在参数之间插入空行。
 - 功能提交通过 GitHub PR 处理，AI 不操作 PR。
 - 用户要求做 PR 时，AI 判断功能是否齐全、能否合并，可合并时给出 PR 标题与描述。
 - 不主动推送，不打 tag。
