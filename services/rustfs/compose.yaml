@@ -61,7 +61,7 @@ services:
     restart: "no"
 
   # 图片转 webp：通过 S3 bucket notification 监听 put 事件，回写同名 webp。
-  # 无需 Redis，事件源为 RustFS 原生监听；凭证用上传服务账号（需 s3 读写权限）。
+  # 凭证用上传服务账号（需 s3 读写权限）。
   rustfs-img2webp:
     container_name: ${PROJECT_NAME}-rustfs-img2webp
     hostname: ${PROJECT_NAME}-rustfs-img2webp
