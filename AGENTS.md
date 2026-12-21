@@ -9,6 +9,8 @@
 - 字段按相对顺序排列，缺失字段跳过：`container_name` → `hostname` → `image` → `depends_on` → `networks` → `ports` → `environment` → `volumes` → `restart` → `healthcheck`。
 - 同一 `services` 下的服务之间保留一行空行，服务注释随其服务块。
 - 顶层块（`name` / `include` / `services`）之间留一个空行。
+- `volumes` 先按路径来源分组：本地路径（`./`）在前，`${DATA_DIR}` 在后。
+- 每组内按重要性从主要到次要排列。分组优先于组内排序。
 
 ## .env.example 说明
 
