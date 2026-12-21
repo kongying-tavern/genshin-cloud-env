@@ -1,0 +1,30 @@
+name: ${PROJECT_NAME:-gsapi}
+
+include:
+  - ../_network/network.yaml
+
+services:
+  # 图片转 webp：通过 S3 bucket notification 监听 put 事件，回写同名 webp。
+  # 凭证用上传服务账号（需 s3 读写权限）。
+  rustfs-img2webp:
+    container_name: ${PROJECT_NAME}-rustfs-img2webp
+    hostname: ${PROJECT_NAME}-rustfs-img2webp
+    image: ${PROJECT_NAME}/rustfs-img2webp
+    build:
+      context: ../rustfs
+      dockerfile: ./compose/img2webp.Dockerfile
+    networks:
+      - gsapi-img
+    environment:
+      TZ: ${RUSTFS_IMG2WEBP_TZ}
+      RUSTFS_BUCKET: ${RUSTFS_BUCKET_IMAGE}
+      RUSTFS_HOST: http://rustfs:9000
+      RUSTFS_ALIAS: RUSTFS
+      RUSTFS_USER: ${RUSTFS_SVC_KEY}
+      RUSTFS_PASSWORD: ${RUSTFS_SVC_SECRET}
+      WEBP_QUALITY: ${RUSTFS_IMG2WEBP_QUALITY:-80}
+      MODE: ${RUSTFS_IMG2WEBP_MODE:-0}
+      QUEUE_DIR: /data/img2webp-queue
+    volumes:
+      - ${DATA_DIR}/rustfs/img2webp-queue:/data/img2webp-queue
+    restart: always

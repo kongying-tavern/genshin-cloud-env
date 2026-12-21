@@ -171,6 +171,7 @@ dependencies = [
     { name = "minio-build" },
     { name = "minio-proxy-build" },
     { name = "rustfs-build" },
+    { name = "rustfs-img2webp-build" },
     { name = "rustfs-proxy-build" }
 ]
 
@@ -178,6 +179,7 @@ dependencies = [
 dependencies = [
     { name = "minio-up" },
     { name = "rustfs-up" },
+    { name = "rustfs-img2webp-up" },
     { name = "minio-proxy-up" },
     { name = "rustfs-proxy-up" }
 ]
@@ -186,6 +188,7 @@ dependencies = [
 dependencies = [
     { name = "minio-proxy-down" },
     { name = "rustfs-proxy-down" },
+    { name = "rustfs-img2webp-down" },
     { name = "minio-down" },
     { name = "rustfs-down" }
 ]
@@ -380,6 +383,54 @@ ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
 docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+# ============================================================
+# RustFS 图片转 WebP
+# ============================================================
+[tasks.rustfs-img2webp]
+dependencies = [
+    { name = "rustfs-img2webp-build" },
+    { name = "rustfs-img2webp-up" }
+]
+
+[tasks.rustfs-img2webp-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
+'''
+
+[tasks.rustfs-img2webp-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
+'''
+
+[tasks.rustfs-img2webp-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
 '''
 
 # ============================================================

@@ -73,6 +73,15 @@
     ]
   },
   {
+    "task": "rustfs-img2webp",
+    "desc": "RustFS Img2WebP: Build & Startup",
+    "children": [
+      { "task": "rustfs-img2webp-build", "desc": "RustFS Img2WebP: Build" },
+      { "task": "rustfs-img2webp-up", "desc": "RustFS Img2WebP: Startup" },
+      { "task": "rustfs-img2webp-down", "desc": "RustFS Img2WebP: Shutdown" }
+    ]
+  },
+  {
     "task": "rustfs-proxy",
     "desc": "RustFS Proxy: Build & Startup",
     "children": [
