@@ -11,7 +11,7 @@ services:
     hostname: ${PROJECT_NAME}-rustfs-img2webp
     image: ${PROJECT_NAME}/rustfs-img2webp
     build:
-      context: ../rustfs
+      context: .
       dockerfile: ./compose/img2webp.Dockerfile
     networks:
       - gsapi-img

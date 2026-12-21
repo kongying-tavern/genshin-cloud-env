@@ -5,7 +5,7 @@ FROM golang:1.21-alpine AS builder
 RUN apk add --no-cache build-base
 
 WORKDIR /data
-COPY src/img2webp .
+COPY src .
 
 RUN go env -w GOPROXY=https://goproxy.cn,direct && \
     CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w"
