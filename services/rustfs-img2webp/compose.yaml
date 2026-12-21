@@ -13,6 +13,9 @@ services:
     build:
       context: .
       dockerfile: ./compose/img2webp.Dockerfile
+    depends_on:
+      rustfs-img2webp-perms:
+        condition: service_completed_successfully
     networks:
       - gsapi-img
     environment:
@@ -28,3 +31,16 @@ services:
     volumes:
       - ${DATA_DIR}/rustfs/img2webp-queue:/data/img2webp-queue
     restart: always
+
+  # 权限修正：队列目录由非 root 用户 10001 写入，先以 root 改属主再启动主服务。
+  rustfs-img2webp-perms:
+    container_name: ${PROJECT_NAME}-rustfs-img2webp-perms
+    hostname: ${PROJECT_NAME}-rustfs-img2webp-perms
+    image: alpine:3.24
+    user: root
+    networks:
+      - gsapi-img
+    volumes:
+      - ${DATA_DIR}/rustfs/img2webp-queue:/queue
+    command: chown -R 10001:10001 /queue
+    restart: "no"

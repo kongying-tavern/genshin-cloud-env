@@ -70,6 +70,5 @@ services:
       - gsapi-img
     volumes:
       - ${DATA_DIR}/rustfs/data:/data
-      - ${DATA_DIR}/rustfs/img2webp-queue:/queue
-    command: chown -R 10001:10001 /data /queue
+    command: chown -R 10001:10001 /data
     restart: "no"
