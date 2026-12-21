@@ -1,0 +1,19 @@
+# AGENTS.md
+
+本仓库给 AI 编码助手的约定。动手前先读 `README.md` 与 `tools/README.md`，本文件只写这两处没有的约定。
+
+## Compose 格式
+
+`services/**/compose.yaml` 遵守以下格式：
+
+- 字段按相对顺序排列，缺失字段跳过：`container_name` → `hostname` → `image` → `depends_on` → `networks` → `ports` → `environment` → `volumes` → `restart` → `healthcheck`。
+- 同一 `services` 下的服务之间保留一行空行，服务注释随其服务块。
+- 顶层块（`name` / `include` / `services`）之间留一个空行。
+
+## 提交
+
+- 按功能点拆分提交，遵循 Angular Commit 格式：`<type>(<scope>): <subject>`，type 用 `feat` / `fix` / `docs` / `refactor` 等约定值。
+- 正文细节用 Markdown 无序列表逐条描述，列表项之间不加空行。
+- 功能提交通过 GitHub PR 处理，AI 不操作 PR。
+- 用户要求做 PR 时，AI 判断功能是否齐全、能否合并，可合并时给出 PR 标题与描述。
+- 不主动推送，不打 tag。
