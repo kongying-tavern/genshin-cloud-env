@@ -2,7 +2,7 @@ name: ${PROJECT_NAME:-gsapi}
 
 include:
   - ../_network/network.yaml
-  - ../img-minio/compose.yaml
+  - ../minio/compose.yaml
 
 services:
   minio-proxy:

@@ -46,12 +46,12 @@
     ]
   },
   {
-    "task": "img-minio-proxy",
+    "task": "minio-proxy",
     "desc": "MinIO Proxy: Build & Startup",
     "children": [
-      { "task": "img-minio-proxy-build", "desc": "MinIO Proxy: Build" },
-      { "task": "img-minio-proxy-up", "desc": "MinIO Proxy: Startup" },
-      { "task": "img-minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
+      { "task": "minio-proxy-build", "desc": "MinIO Proxy: Build" },
+      { "task": "minio-proxy-up", "desc": "MinIO Proxy: Startup" },
+      { "task": "minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
     ]
   }
 ]
