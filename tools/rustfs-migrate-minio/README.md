@@ -8,6 +8,10 @@
 
 ## 迁移流程
 
+迁移前用 `cargo make img-up` 启动 MinIO 与 RustFS 两端，迁移工具依赖两端同时在线；该命令同时启动 minio-proxy 与 rustfs-proxy。
+
+迁移完成并确认切换后，用 `cargo make minio-down` 和 `cargo make minio-proxy-down` 停止 MinIO 一侧，图片访问改走已启动的 rustfs-proxy。不要用 `cargo make img-down`，它会连同 RustFS 一起停止。
+
 脚本没有一次完成复制和校验的子命令，按顺序分别执行：
 
 - `migrate --dry-run`：只预览复制计划，不执行复制。
