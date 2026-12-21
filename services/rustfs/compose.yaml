@@ -60,6 +60,34 @@ services:
     command: /data/init.sh
     restart: "no"
 
+  # 图片转 webp：通过 S3 bucket notification 监听 put 事件，回写同名 webp。
+  # 无需 Redis，事件源为 RustFS 原生监听；凭证用上传服务账号（需 s3 读写权限）。
+  rustfs-img2webp:
+    container_name: ${PROJECT_NAME}-rustfs-img2webp
+    hostname: ${PROJECT_NAME}-rustfs-img2webp
+    image: ${PROJECT_NAME}/rustfs-img2webp
+    build:
+      context: .
+      dockerfile: ./compose/img2webp.Dockerfile
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+    networks:
+      - gsapi-img
+    environment:
+      TZ: ${RUSTFS_IMG2WEBP_TZ}
+      RUSTFS_BUCKET: ${RUSTFS_BUCKET_IMAGE}
+      RUSTFS_HOST: http://rustfs:9000
+      RUSTFS_ALIAS: RUSTFS
+      RUSTFS_USER: ${RUSTFS_SVC_KEY}
+      RUSTFS_PASSWORD: ${RUSTFS_SVC_SECRET}
+      WEBP_QUALITY: ${RUSTFS_IMG2WEBP_QUALITY:-80}
+      MODE: ${RUSTFS_IMG2WEBP_MODE:-0}
+      QUEUE_DIR: /data/img2webp-queue
+    volumes:
+      - ${DATA_DIR}/rustfs/img2webp-queue:/data/img2webp-queue
+    restart: always
+
   # 权限修正：RustFS 容器以非 root 用户 10001:10001 运行，先以 root 改属主再启动主服务。
   rustfs-perms:
     container_name: ${PROJECT_NAME}-rustfs-perms
@@ -70,5 +98,6 @@ services:
       - gsapi-img
     volumes:
       - ${DATA_DIR}/rustfs/data:/data
-    command: chown -R 10001:10001 /data
+      - ${DATA_DIR}/rustfs/img2webp-queue:/queue
+    command: chown -R 10001:10001 /data /queue
     restart: "no"
