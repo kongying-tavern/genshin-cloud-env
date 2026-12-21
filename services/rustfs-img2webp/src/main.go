@@ -164,13 +164,13 @@ func runWorker(ctx context.Context, q *queue.Queue, wake <-chan struct{}) {
 		case <-wake:
 		case <-ticker.C:
 		}
-		drain(ctx, q)
+		drain(ctx, q, handleImage)
 	}
 }
 
 // drain 按入队顺序处理当前所有待处理事件。
 // 成功则 ack（删除事件文件）；失败则保留，下一次重扫或重启回放时重试。
-func drain(ctx context.Context, q *queue.Queue) {
+func drain(ctx context.Context, q *queue.Queue, handle func(context.Context, string) error) {
 	paths, err := q.List()
 	if err != nil {
 		log.Println("list queue failed:", err)
@@ -187,7 +187,15 @@ func drain(ctx context.Context, q *queue.Queue) {
 			queue.Ack(path)
 			continue
 		}
-		if err := handleImage(ctx, ev.Key); err != nil {
+		if !isSupportedKey(ev.Key) {
+			// 非图片后缀直接丢弃，不下载、不重试。
+			log.Println("unsupported key, drop:", ev.Key)
+			if err := queue.Ack(path); err != nil {
+				log.Println("ack failed:", path, err)
+			}
+			continue
+		}
+		if err := handle(ctx, ev.Key); err != nil {
 			log.Println("handle failed, keep for retry:", ev.Key, err)
 			continue
 		}
