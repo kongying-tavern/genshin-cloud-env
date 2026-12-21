@@ -69,7 +69,6 @@ Windows 下用 `tools/oauth2-generate-jks/oauth2-jks.ps1 generate`。
     │   ├── compose/    #     Docker Compose 相关
     │   └── src/        #     代码
     ├── rustfs/         #   RustFS 对象存储
-    │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置
     │   └── scripts/    #     脚本
     ├── rustfs-img2webp/#   RustFS 图片转 WebP 服务
