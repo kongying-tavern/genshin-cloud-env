@@ -53,5 +53,13 @@
       { "task": "minio-proxy-up", "desc": "MinIO Proxy: Startup" },
       { "task": "minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
     ]
+  },
+  {
+    "task": "rustfs",
+    "desc": "RustFS: Startup",
+    "children": [
+      { "task": "rustfs-up", "desc": "RustFS: Startup" },
+      { "task": "rustfs-down", "desc": "RustFS: Shutdown" }
+    ]
   }
 ]
