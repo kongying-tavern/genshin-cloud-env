@@ -35,6 +35,31 @@ services:
       retries: 3
       start_period: 1m
 
+  # 初始化：服务端健康后运行一次，建桶、开版本控制、设匿名策略、建服务账号。
+  rustfs-init:
+    container_name: ${PROJECT_NAME}-rustfs-init
+    hostname: ${PROJECT_NAME}-rustfs-init
+    image: rustfs/rustfs:1.0.7
+    user: root
+    depends_on:
+      rustfs:
+        condition: service_healthy
+    networks:
+      - gsapi-img
+    volumes:
+      - ${DATA_DIR}/rustfs/init:/data/record
+      - ./scripts/init.sh:/data/init.sh:ro
+      - ./config/policy/uploadService.json:/data/policy/uploadService.json:ro
+    environment:
+      RUSTFS_ADMIN_KEY: ${RUSTFS_ADMIN_KEY}
+      RUSTFS_ADMIN_SECRET: ${RUSTFS_ADMIN_SECRET}
+      RUSTFS_BUCKET: ${RUSTFS_BUCKET}
+      RUSTFS_SVC_KEY: ${RUSTFS_SVC_KEY}
+      RUSTFS_SVC_SECRET: ${RUSTFS_SVC_SECRET}
+    entrypoint: /bin/sh
+    command: /data/init.sh
+    restart: "no"
+
   # 权限修正：RustFS 容器以非 root 用户 10001:10001 运行，先以 root 改属主再启动主服务。
   rustfs-perms:
     container_name: ${PROJECT_NAME}-rustfs-perms
