@@ -168,32 +168,32 @@ dependencies = [
 
 [tasks.img-build]
 dependencies = [
-    { name = "img-minio-build" },
+    { name = "minio-build" },
     { name = "img-minio-proxy-build" }
 ]
 
 [tasks.img-up]
 dependencies = [
-    { name = "img-minio-up" },
+    { name = "minio-up" },
     { name = "img-minio-proxy-up" }
 ]
 
 [tasks.img-down]
 dependencies = [
     { name = "img-minio-proxy-down" },
-    { name = "img-minio-down" }
+    { name = "minio-down" }
 ]
 
 # ============================================================
 # MinIO
 # ============================================================
-[tasks.img-minio]
+[tasks.minio]
 dependencies = [
-    { name = "img-minio-build" },
-    { name = "img-minio-up" }
+    { name = "minio-build" },
+    { name = "minio-up" }
 ]
 
-[tasks.img-minio-build]
+[tasks.minio-build]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -203,10 +203,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
 '''
 
-[tasks.img-minio-up]
+[tasks.minio-up]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -216,10 +216,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
 '''
 
-[tasks.img-minio-down]
+[tasks.minio-down]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -229,7 +229,7 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
 '''
 
 # ============================================================

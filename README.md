@@ -60,7 +60,7 @@ Windows 下用 `tools/oauth2-generate-jks/oauth2-jks.ps1 generate`。
     ├── api/            #   API 服务
     │   ├── compose/    #     Docker Compose 相关
     │   └── templates/  #     配置模板
-    ├── img-minio/      #   图片 MinIO 存储栈
+    ├── minio/          #   图片 MinIO 存储栈
     │   ├── compose/    #     Docker Compose 相关
     │   ├── config/     #     配置
     │   ├── scripts/    #     脚本
