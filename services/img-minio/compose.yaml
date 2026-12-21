@@ -11,11 +11,11 @@ services:
     image: redis
     networks:
       - gsapi-img
+    ports:
+      - ${REDIS_PORT:-6379}:6379
     volumes:
       - ${DATA_DIR}/redis/data:/data
       - ${DATA_DIR}/redis/conf/redis.conf:/usr/local/etc/redis/redis.conf
-    ports:
-      - ${REDIS_PORT:-6379}:6379
     restart: always
     healthcheck:
       test: ["CMD", "redis-cli", "ping"]
@@ -23,6 +23,7 @@ services:
       timeout: 30s
       retries: 3
       start_period: 2m
+
   minio:
     container_name: ${PROJECT_NAME}-minio
     hostname: ${PROJECT_NAME}-minio
@@ -32,6 +33,9 @@ services:
       dockerfile: ./compose/server.Dockerfile
     networks:
       - gsapi-img
+    ports:
+      - ${MINIO_PORT_API:-9000}:9000
+      - ${MINIO_PORT_CONSOLE:-9001}:9999
     environment:
       MINIO_ROOT_USER: ${MINIO_ROOT_USER}
       MINIO_ROOT_PASSWORD: ${MINIO_ROOT_PASS}
@@ -39,9 +43,6 @@ services:
     volumes:
       - ${DATA_DIR}/minio/config:/root/.minio
       - ${DATA_DIR}/minio/data:/data
-    ports:
-      - ${MINIO_PORT_API:-9000}:9000
-      - ${MINIO_PORT_CONSOLE:-9001}:9999
     restart: always
     healthcheck:
       test: ["CMD", "bash", "/minio/healthcheck.sh"]
@@ -49,6 +50,7 @@ services:
       timeout: 30s
       retries: 3
       start_period: 2m
+
   minio-img2webp:
     container_name: ${PROJECT_NAME}-minio-img2webp
     hostname: ${PROJECT_NAME}-minio-img2webp

@@ -17,8 +17,8 @@ services:
         condition: service_completed_successfully
     networks:
       - gsapi-img
-    volumes:
-      - ${DATA_DIR}/minio-proxy/log:/data/log
     ports:
       - ${MINIO_PORT_PROXY:-9010}:80
+    volumes:
+      - ${DATA_DIR}/minio-proxy/log:/data/log
     restart: always

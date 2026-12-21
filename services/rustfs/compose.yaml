@@ -34,6 +34,7 @@ services:
       timeout: 10s
       retries: 3
       start_period: 1m
+
   # 权限修正：RustFS 容器以非 root 用户 10001:10001 运行，先以 root 改属主再启动主服务。
   rustfs-perms:
     container_name: ${PROJECT_NAME}-rustfs-perms
