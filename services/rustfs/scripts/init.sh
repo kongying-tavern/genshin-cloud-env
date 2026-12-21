@@ -14,11 +14,11 @@ ADMIN_SK=$(jq -rn --arg v "$RUSTFS_ADMIN_SECRET" '$v | @uri')
 export RC_HOST_RUSTFS="http://${ADMIN_AK}:${ADMIN_SK}@rustfs:9000"
 
 # 建桶并开启版本控制。
-rc bucket create --ignore-existing "RUSTFS/$RUSTFS_BUCKET"
-rc bucket version enable "RUSTFS/$RUSTFS_BUCKET"
+rc bucket create --ignore-existing "RUSTFS/$RUSTFS_BUCKET_IMAGE"
+rc bucket version enable "RUSTFS/$RUSTFS_BUCKET_IMAGE"
 
 # 匿名策略只开放读，写操作走鉴权服务账号。
-rc bucket anonymous set download "RUSTFS/$RUSTFS_BUCKET"
+rc bucket anonymous set download "RUSTFS/$RUSTFS_BUCKET_IMAGE"
 
 # 同名服务账号先删后建，使重新初始化能应用最新凭证。
 # 策略文件见 config/policy/uploadService.json。
