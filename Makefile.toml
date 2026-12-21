@@ -169,6 +169,7 @@ dependencies = [
 [tasks.img-build]
 dependencies = [
     { name = "minio-build" },
+    { name = "minio-img2webp-build" },
     { name = "minio-proxy-build" },
     { name = "rustfs-build" },
     { name = "rustfs-img2webp-build" },
@@ -178,6 +179,7 @@ dependencies = [
 [tasks.img-up]
 dependencies = [
     { name = "minio-up" },
+    { name = "minio-img2webp-up" },
     { name = "rustfs-up" },
     { name = "rustfs-img2webp-up" },
     { name = "minio-proxy-up" },
@@ -188,6 +190,7 @@ dependencies = [
 dependencies = [
     { name = "minio-proxy-down" },
     { name = "rustfs-proxy-down" },
+    { name = "minio-img2webp-down" },
     { name = "rustfs-img2webp-down" },
     { name = "minio-down" },
     { name = "rustfs-down" }
@@ -253,40 +256,40 @@ dependencies = [
 [tasks.minio-img2webp-build]
 script = '''
 #!@duckscript
-!include_files ./helpers/env.ds
+!include_files ./helpers/env.ds ./helpers/docker.ds
 prepare_envvars
 check_env
 
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-exec docker compose --env-file "${ENV_FILE}" -p "${PROJECT_NAME}" -f "./services/minio/compose.yaml" build minio-img2webp
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
 '''
 
 [tasks.minio-img2webp-up]
 script = '''
 #!@duckscript
-!include_files ./helpers/env.ds
+!include_files ./helpers/env.ds ./helpers/docker.ds
 prepare_envvars
 check_env
 
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-exec docker compose --env-file "${ENV_FILE}" -p "${PROJECT_NAME}" -f "./services/minio/compose.yaml" up -d minio-img2webp
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
 '''
 
 [tasks.minio-img2webp-down]
 script = '''
 #!@duckscript
-!include_files ./helpers/env.ds
+!include_files ./helpers/env.ds ./helpers/docker.ds
 prepare_envvars
 check_env
 
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-exec docker compose --env-file "${ENV_FILE}" -p "${PROJECT_NAME}" -f "./services/minio/compose.yaml" stop minio-img2webp
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
 '''
 
 # ============================================================

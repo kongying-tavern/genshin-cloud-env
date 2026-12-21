@@ -2,7 +2,7 @@
 FROM golang:1.21-bookworm AS builder
 
 WORKDIR /data
-COPY src/img2webp .
+COPY src .
 
 RUN go env -w GOPROXY=https://goproxy.cn,direct && \
     CGO_ENABLED=1 GOOS=linux GOARCH=amd64 go build -ldflags "-s -w"
