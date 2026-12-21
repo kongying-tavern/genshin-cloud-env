@@ -75,7 +75,7 @@ type watchEvent struct {
 	} `json:"data"`
 }
 
-// supportedSuffixes 等价于 minio 初始化里的 --suffix 规则，
+// supportedSuffixes 定义触发生成 webp 的原图后缀，
 // 同时避免生成的 xxx.webp 再次触发处理。
 var supportedSuffixes = []string{".jpg", ".jpeg", ".jfif", ".png"}
 
