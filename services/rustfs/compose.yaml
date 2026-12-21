@@ -47,9 +47,9 @@ services:
     networks:
       - gsapi-img
     volumes:
-      - ${DATA_DIR}/rustfs/init:/data/record
       - ./scripts/init.sh:/data/init.sh:ro
       - ./config/policy/uploadService.json:/data/policy/uploadService.json:ro
+      - ${DATA_DIR}/rustfs/init:/data/record
     environment:
       RUSTFS_ADMIN_KEY: ${RUSTFS_ADMIN_KEY}
       RUSTFS_ADMIN_SECRET: ${RUSTFS_ADMIN_SECRET}
