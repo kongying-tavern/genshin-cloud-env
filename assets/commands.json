@@ -61,5 +61,14 @@
       { "task": "rustfs-up", "desc": "RustFS: Startup" },
       { "task": "rustfs-down", "desc": "RustFS: Shutdown" }
     ]
+  },
+  {
+    "task": "rustfs-proxy",
+    "desc": "RustFS Proxy: Build & Startup",
+    "children": [
+      { "task": "rustfs-proxy-build", "desc": "RustFS Proxy: Build" },
+      { "task": "rustfs-proxy-up", "desc": "RustFS Proxy: Startup" },
+      { "task": "rustfs-proxy-down", "desc": "RustFS Proxy: Shutdown" }
+    ]
   }
 ]
