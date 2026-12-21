@@ -1,0 +1,24 @@
+name: ${PROJECT_NAME:-gsapi}
+
+include:
+  - ../_network/network.yaml
+  - ../rustfs/compose.yaml
+
+services:
+  rustfs-proxy:
+    container_name: ${PROJECT_NAME}-rustfs-proxy
+    hostname: ${PROJECT_NAME}-rustfs-proxy
+    image: ${PROJECT_NAME}/rustfs-proxy
+    build:
+      context: .
+      dockerfile: ./compose/proxy.Dockerfile
+    depends_on:
+      rustfs-init:
+        condition: service_completed_successfully
+    networks:
+      - gsapi-img
+    ports:
+      - ${RUSTFS_PORT_PROXY:-9012}:80
+    volumes:
+      - ${DATA_DIR}/rustfs-proxy/log:/data/log
+    restart: always
