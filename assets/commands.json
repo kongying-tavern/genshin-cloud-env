@@ -46,6 +46,15 @@
     ]
   },
   {
+    "task": "minio-img2webp",
+    "desc": "MinIO Img2WebP: Build & Startup",
+    "children": [
+      { "task": "minio-img2webp-build", "desc": "MinIO Img2WebP: Build" },
+      { "task": "minio-img2webp-up", "desc": "MinIO Img2WebP: Startup" },
+      { "task": "minio-img2webp-down", "desc": "MinIO Img2WebP: Shutdown" }
+    ]
+  },
+  {
     "task": "minio-proxy",
     "desc": "MinIO Proxy: Build & Startup",
     "children": [
