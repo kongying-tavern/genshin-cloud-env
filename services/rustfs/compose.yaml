@@ -1,0 +1,48 @@
+name: ${PROJECT_NAME:-gsapi}
+
+include:
+  - ../_network/network.yaml
+
+services:
+  # 主服务
+  rustfs:
+    container_name: ${PROJECT_NAME}-rustfs
+    hostname: ${PROJECT_NAME}-rustfs
+    image: rustfs/rustfs:1.0.7
+    depends_on:
+      rustfs-perms:
+        condition: service_completed_successfully
+    networks:
+      - gsapi-img
+    ports:
+      - ${RUSTFS_PORT_API}:9000
+      - ${RUSTFS_PORT_CONSOLE}:9001
+    environment:
+      RUSTFS_ACCESS_KEY: ${RUSTFS_ADMIN_KEY}
+      RUSTFS_SECRET_KEY: ${RUSTFS_ADMIN_SECRET}
+      RUSTFS_VOLUMES: /data
+      RUSTFS_ADDRESS: 0.0.0.0:9000
+      RUSTFS_CONSOLE_ADDRESS: 0.0.0.0:9001
+      RUSTFS_CONSOLE_ENABLE: "true"
+      RUSTFS_OBS_LOGGER_LEVEL: info
+    volumes:
+      - ${DATA_DIR}/rustfs:/data
+    restart: always
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health/ready"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 1m
+  # 权限修正：RustFS 容器以非 root 用户 10001:10001 运行，先以 root 改属主再启动主服务。
+  rustfs-perms:
+    container_name: ${PROJECT_NAME}-rustfs-perms
+    hostname: ${PROJECT_NAME}-rustfs-perms
+    image: alpine:3.24
+    user: root
+    networks:
+      - gsapi-img
+    volumes:
+      - ${DATA_DIR}/rustfs:/data
+    command: chown -R 10001:10001 /data
+    restart: "no"

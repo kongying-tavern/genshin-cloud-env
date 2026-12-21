@@ -281,6 +281,40 @@ docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.
 '''
 
 # ============================================================
+# RustFS 对象存储
+# ============================================================
+[tasks.rustfs]
+dependencies = [
+    { name = "rustfs-up" }
+]
+
+[tasks.rustfs-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+[tasks.rustfs-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+# ============================================================
 # 帮助
 # ============================================================
 [tasks.help]
