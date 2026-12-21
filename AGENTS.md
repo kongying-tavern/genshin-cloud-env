@@ -10,6 +10,12 @@
 - 同一 `services` 下的服务之间保留一行空行，服务注释随其服务块。
 - 顶层块（`name` / `include` / `services`）之间留一个空行。
 
+## .env.example 说明
+
+- 注释只写必要信息，例如硬校验约束（长度、字符限制）、默认值风险。
+- 建议性表述不写，例如「独立强随机值」。
+- 变量名已表意或信息重复的不写注释。
+
 ## 提交
 
 - 按功能点拆分提交，遵循 Angular Commit 格式：`<type>(<scope>): <subject>`，type 用 `feat` / `fix` / `docs` / `refactor` 等约定值。
