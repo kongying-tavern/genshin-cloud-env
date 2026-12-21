@@ -14,10 +14,10 @@ name: ${PROJECT_NAME:-gsapi}
 services:
   # 迁移用的固化容器：不挂数据目录，rc 只走 S3 API。
   # 容器名带 PROJECT_NAME 前缀，归入该栈，Docker Desktop 里省略前缀显示。
-  rustfs-migrate:
+  rustfs-migrate-minio:
     image: rustfs/rustfs:1.0.7
-    container_name: ${PROJECT_NAME:-gsapi}-rustfs-migrate
-    hostname: ${PROJECT_NAME:-gsapi}-rustfs-migrate
+    container_name: ${PROJECT_NAME:-gsapi}-rustfs-migrate-minio
+    hostname: ${PROJECT_NAME:-gsapi}-rustfs-migrate-minio
     # 覆盖镜像默认 entrypoint 为常驻命令，只借镜像里的 rc，不跑服务本体。
     entrypoint: ["tail"]
     command: ["-f", "/dev/null"]

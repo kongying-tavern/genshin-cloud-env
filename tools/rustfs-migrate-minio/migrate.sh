@@ -34,7 +34,7 @@ PROJECT_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 ENV_FILE="$PROJECT_ROOT/.env"
 COMPOSE_FILE="$SCRIPT_DIR/helpers/docker-compose.yaml"
 
-SERVICE="rustfs-migrate"
+SERVICE="rustfs-migrate-minio"
 PROJECT=""                    # load_env 里从 .env 取，缺失兜底 gsapi
 CTR=""                        # load_env 里按 PROJECT 派生: ${PROJECT}-${SERVICE}
 RC="/usr/bin/rc"
