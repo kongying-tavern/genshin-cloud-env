@@ -169,19 +169,22 @@ dependencies = [
 [tasks.img-build]
 dependencies = [
     { name = "minio-build" },
-    { name = "minio-proxy-build" }
+    { name = "minio-proxy-build" },
+    { name = "rustfs-proxy-build" }
 ]
 
 [tasks.img-up]
 dependencies = [
     { name = "minio-up" },
     { name = "rustfs-up" },
-    { name = "minio-proxy-up" }
+    { name = "minio-proxy-up" },
+    { name = "rustfs-proxy-up" }
 ]
 
 [tasks.img-down]
 dependencies = [
     { name = "minio-proxy-down" },
+    { name = "rustfs-proxy-down" },
     { name = "minio-down" },
     { name = "rustfs-down" }
 ]
@@ -314,6 +317,54 @@ ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
 docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+# ============================================================
+# RustFS 代理
+# ============================================================
+[tasks.rustfs-proxy]
+dependencies = [
+    { name = "rustfs-proxy-build" },
+    { name = "rustfs-proxy-up" }
+]
+
+[tasks.rustfs-proxy-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
+'''
+
+[tasks.rustfs-proxy-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
+'''
+
+[tasks.rustfs-proxy-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
 '''
 
 # ============================================================
