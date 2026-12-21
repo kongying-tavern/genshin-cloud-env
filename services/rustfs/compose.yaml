@@ -26,7 +26,7 @@ services:
       RUSTFS_CONSOLE_ENABLE: "true"
       RUSTFS_OBS_LOGGER_LEVEL: info
     volumes:
-      - ${DATA_DIR}/rustfs:/data
+      - ${DATA_DIR}/rustfs/data:/data
     restart: always
     healthcheck:
       test: ["CMD", "curl", "-f", "http://localhost:9000/health/ready"]
@@ -69,6 +69,6 @@ services:
     networks:
       - gsapi-img
     volumes:
-      - ${DATA_DIR}/rustfs:/data
+      - ${DATA_DIR}/rustfs/data:/data
     command: chown -R 10001:10001 /data
     restart: "no"
