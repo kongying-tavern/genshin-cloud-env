@@ -19,6 +19,7 @@ services:
         common: ../_common
       args:
         - BUILD_PROFILE=${BUILD_PROFILE:-dev}
+
   api-gateway:
     container_name: ${PROJECT_NAME}-api-gateway
     hostname: ${PROJECT_NAME}-api-gateway
@@ -35,14 +36,15 @@ services:
         condition: service_healthy
     networks:
       - gsapi-api
-    volumes:
-      - ${DATA_DIR}/api/logs/gateway:/data/logs
     ports:
       - ${GATEWAY_PORT:-8101}:8101
+    volumes:
+      - ${DATA_DIR}/api/logs/gateway:/data/logs
     # 必须大于 spring.lifecycle.timeout-per-shutdown-phase（30s），
     # 否则容器在优雅停机完成前就被强杀，配置形同虚设。
     stop_grace_period: 40s
     restart: always
+
   api-core:
     container_name: ${PROJECT_NAME}-api-core
     hostname: ${PROJECT_NAME}-api-core
@@ -62,6 +64,10 @@ services:
     networks:
       - gsapi-api
       - gsapi-img
+    # api-core 自身不校验鉴权（WebSecurityConfiguration 对 /api/**、/system/** permitAll），
+    # 鉴权的唯一边界是网关，因此这里只绑定回环地址，禁止从宿主机外部直连。
+    ports:
+      - "127.0.0.1:${API_PORT:-8092}:8092"
     environment:
       # JWT 密钥库路径与口令：密钥库以只读文件方式挂载，不再内置在镜像中
       - OAUTH2_JKS_LOCATION=${OAUTH2_JKS_LOCATION:-file:/data/secrets/oauth2.jks}
@@ -73,9 +79,5 @@ services:
     volumes:
       - ${DATA_DIR}/api/logs/core:/data/logs
       - ${DATA_DIR}/api/secrets:/data/secrets:ro
-    # api-core 自身不校验鉴权（WebSecurityConfiguration 对 /api/**、/system/** permitAll），
-    # 鉴权的唯一边界是网关，因此这里只绑定回环地址，禁止从宿主机外部直连。
-    ports:
-      - "127.0.0.1:${API_PORT:-8092}:8092"
     stop_grace_period: 40s
     restart: always

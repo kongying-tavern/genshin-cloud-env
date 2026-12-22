@@ -1,0 +1,46 @@
+name: ${PROJECT_NAME:-gsapi}
+
+include:
+  - ../_network/network.yaml
+
+services:
+  # 图片转 webp：通过 S3 bucket notification 监听 put 事件，回写同名 webp。
+  # 凭证用上传服务账号（需 s3 读写权限）。
+  rustfs-img2webp:
+    container_name: ${PROJECT_NAME}-rustfs-img2webp
+    hostname: ${PROJECT_NAME}-rustfs-img2webp
+    image: ${PROJECT_NAME}/rustfs-img2webp
+    build:
+      context: .
+      dockerfile: ./compose/img2webp.Dockerfile
+    depends_on:
+      rustfs-img2webp-perms:
+        condition: service_completed_successfully
+    networks:
+      - gsapi-img
+    environment:
+      TZ: ${RUSTFS_IMG2WEBP_TZ}
+      RUSTFS_BUCKET: ${RUSTFS_BUCKET_IMAGE}
+      RUSTFS_HOST: http://rustfs:9000
+      RUSTFS_ALIAS: RUSTFS
+      RUSTFS_USER: ${RUSTFS_SVC_KEY}
+      RUSTFS_PASSWORD: ${RUSTFS_SVC_SECRET}
+      WEBP_QUALITY: ${RUSTFS_IMG2WEBP_QUALITY:-80}
+      MODE: ${RUSTFS_IMG2WEBP_MODE:-0}
+      QUEUE_DIR: /data/img2webp-queue
+    volumes:
+      - ${DATA_DIR}/rustfs/img2webp-queue:/data/img2webp-queue
+    restart: always
+
+  # 权限修正：队列目录由非 root 用户 10001 写入，先以 root 改属主再启动主服务。
+  rustfs-img2webp-perms:
+    container_name: ${PROJECT_NAME}-rustfs-img2webp-perms
+    hostname: ${PROJECT_NAME}-rustfs-img2webp-perms
+    image: alpine:3.24
+    user: root
+    networks:
+      - gsapi-img
+    volumes:
+      - ${DATA_DIR}/rustfs/img2webp-queue:/queue
+    command: chown -R 10001:10001 /queue
+    restart: "no"

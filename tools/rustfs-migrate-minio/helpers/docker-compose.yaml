@@ -1,0 +1,26 @@
+# ============================================================
+# MinIO -> RustFS 迁移用到的固化容器
+#
+# 只定义一个 rc 容器：借 rustfs/rustfs:1.0.7 镜像内置的 /usr/bin/rc 走 S3 API。
+# 覆盖为常驻命令，由 migrate.sh 经本文件 up -d 起容器、docker exec 进去跑 rc，
+# 用完按固定名清理。不要单独跑本文件，由 migrate.sh 注入 PROJECT_NAME 栈名。
+#
+# 用法见 migrate.sh --help。
+# ============================================================
+
+# 顶层 name 与栈名一致，用 PROJECT_NAME 兜底；由 migrate.sh 注入，不写死。
+name: ${PROJECT_NAME:-gsapi}
+
+services:
+  # 迁移用的固化容器：不挂数据目录，rc 只走 S3 API。
+  # 容器名带 PROJECT_NAME 前缀，归入该栈，Docker Desktop 里省略前缀显示。
+  rustfs-migrate-minio:
+    image: rustfs/rustfs:1.0.7
+    container_name: ${PROJECT_NAME:-gsapi}-rustfs-migrate-minio
+    hostname: ${PROJECT_NAME:-gsapi}-rustfs-migrate-minio
+    # 覆盖镜像默认 entrypoint 为常驻命令，只借镜像里的 rc，不跑服务本体。
+    entrypoint: ["tail"]
+    command: ["-f", "/dev/null"]
+    # 容器内访问宿主机上的 MinIO / RustFS 端口。
+    extra_hosts:
+      - "host.docker.internal:host-gateway"

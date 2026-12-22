@@ -17,14 +17,14 @@ services:
     command: ["postgres"]
     networks:
       - gsapi-api
+    ports:
+      - ${PGSQL_PORT:-5432}:5432
     environment:
       POSTGRES_USER: ${PGSQL_USER}
       POSTGRES_PASSWORD: ${PGSQL_PASS}
     volumes:
       - ./scripts/pg-entrypoint.sh:/pg-entrypoint.sh:ro
       - ${DATA_DIR}/postgresql:/var/lib/postgresql/19/docker
-    ports:
-      - ${PGSQL_PORT:-5432}:5432
     restart: always
     healthcheck:
       test: ["CMD-SHELL", "pg_isready -h localhost -p 5432 -U \"${PGSQL_USER}\" | grep accept || exit 1"]
@@ -32,21 +32,22 @@ services:
       timeout: 30s
       retries: 3
       start_period: 2m
+
   nacos:
     container_name: ${PROJECT_NAME}-nacos
     hostname: ${PROJECT_NAME}-nacos
     image: nacos/nacos-server:v2.3.0
     networks:
       - gsapi-api
+    ports:
+      - ${NACOS_PORT_HTTP:-8848}:8848
+      - ${NACOS_PORT_GRPC_CLIENT:-9848}:9848
+      - ${NACOS_PORT_GRPC_SERVER:-9849}:9849
     environment:
       MODE: standalone
     volumes:
       - ${DATA_DIR}/nacos/logs:/home/nacos/logs
       - ${DATA_DIR}/nacos/data:/home/nacos/data
-    ports:
-      - ${NACOS_PORT_HTTP:-8848}:8848
-      - ${NACOS_PORT_GRPC_CLIENT:-9848}:9848
-      - ${NACOS_PORT_GRPC_SERVER:-9849}:9849
     restart: always
     healthcheck:
       # 就绪判定：

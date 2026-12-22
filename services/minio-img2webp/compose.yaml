@@ -1,0 +1,27 @@
+name: ${PROJECT_NAME:-gsapi}
+
+include:
+  - ../_network/network.yaml
+
+services:
+  minio-img2webp:
+    container_name: ${PROJECT_NAME}-minio-img2webp
+    hostname: ${PROJECT_NAME}-minio-img2webp
+    image: ${PROJECT_NAME}/minio-img2webp
+    build:
+      context: .
+      dockerfile: ./compose/img2webp.Dockerfile
+    networks:
+      - gsapi-img
+    environment:
+      TZ: ${MINIO_IMG2WEBP_TZ}
+      REDIS_ADDRESS: redis:6379
+      REDIS_LIST: MINIO_BUCKET_NOTIFY:IMAGE
+      MINIO_BUCKET: ${MINIO_BUCKET_IMAGE}
+      MINIO_ADDRESS: minio:9000
+      MINIO_ACCESS_KEY_ID: ${MINIO_KEY}
+      MINIO_SECRET_ACCESS_KEY: ${MINIO_SECRET}
+      MINIO_USE_SSL: false
+      WEBP_QUALITY: ${MINIO_IMG2WEBP_QUALITY:-80}
+      MODE: ${MINIO_IMG2WEBP_MODE:-0}
+    restart: always

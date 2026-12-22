@@ -37,21 +37,57 @@
     ]
   },
   {
-    "task": "img-minio",
+    "task": "minio",
     "desc": "MinIO: Build & Startup",
     "children": [
-      { "task": "img-minio-build", "desc": "MinIO: Build" },
-      { "task": "img-minio-up", "desc": "MinIO: Startup" },
-      { "task": "img-minio-down", "desc": "MinIO: Shutdown" }
+      { "task": "minio-build", "desc": "MinIO: Build" },
+      { "task": "minio-up", "desc": "MinIO: Startup" },
+      { "task": "minio-down", "desc": "MinIO: Shutdown" }
     ]
   },
   {
-    "task": "img-minio-proxy",
+    "task": "minio-img2webp",
+    "desc": "MinIO Img2WebP: Build & Startup",
+    "children": [
+      { "task": "minio-img2webp-build", "desc": "MinIO Img2WebP: Build" },
+      { "task": "minio-img2webp-up", "desc": "MinIO Img2WebP: Startup" },
+      { "task": "minio-img2webp-down", "desc": "MinIO Img2WebP: Shutdown" }
+    ]
+  },
+  {
+    "task": "minio-proxy",
     "desc": "MinIO Proxy: Build & Startup",
     "children": [
-      { "task": "img-minio-proxy-build", "desc": "MinIO Proxy: Build" },
-      { "task": "img-minio-proxy-up", "desc": "MinIO Proxy: Startup" },
-      { "task": "img-minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
+      { "task": "minio-proxy-build", "desc": "MinIO Proxy: Build" },
+      { "task": "minio-proxy-up", "desc": "MinIO Proxy: Startup" },
+      { "task": "minio-proxy-down", "desc": "MinIO Proxy: Shutdown" }
+    ]
+  },
+  {
+    "task": "rustfs",
+    "desc": "RustFS: Build & Startup",
+    "children": [
+      { "task": "rustfs-build", "desc": "RustFS: Build" },
+      { "task": "rustfs-up", "desc": "RustFS: Startup" },
+      { "task": "rustfs-down", "desc": "RustFS: Shutdown" }
+    ]
+  },
+  {
+    "task": "rustfs-img2webp",
+    "desc": "RustFS Img2WebP: Build & Startup",
+    "children": [
+      { "task": "rustfs-img2webp-build", "desc": "RustFS Img2WebP: Build" },
+      { "task": "rustfs-img2webp-up", "desc": "RustFS Img2WebP: Startup" },
+      { "task": "rustfs-img2webp-down", "desc": "RustFS Img2WebP: Shutdown" }
+    ]
+  },
+  {
+    "task": "rustfs-proxy",
+    "desc": "RustFS Proxy: Build & Startup",
+    "children": [
+      { "task": "rustfs-proxy-build", "desc": "RustFS Proxy: Build" },
+      { "task": "rustfs-proxy-up", "desc": "RustFS Proxy: Startup" },
+      { "task": "rustfs-proxy-down", "desc": "RustFS Proxy: Shutdown" }
     ]
   }
 ]

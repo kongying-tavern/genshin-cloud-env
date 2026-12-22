@@ -168,32 +168,44 @@ dependencies = [
 
 [tasks.img-build]
 dependencies = [
-    { name = "img-minio-build" },
-    { name = "img-minio-proxy-build" }
+    { name = "minio-build" },
+    { name = "minio-img2webp-build" },
+    { name = "minio-proxy-build" },
+    { name = "rustfs-build" },
+    { name = "rustfs-img2webp-build" },
+    { name = "rustfs-proxy-build" }
 ]
 
 [tasks.img-up]
 dependencies = [
-    { name = "img-minio-up" },
-    { name = "img-minio-proxy-up" }
+    { name = "minio-up" },
+    { name = "minio-img2webp-up" },
+    { name = "rustfs-up" },
+    { name = "rustfs-img2webp-up" },
+    { name = "minio-proxy-up" },
+    { name = "rustfs-proxy-up" }
 ]
 
 [tasks.img-down]
 dependencies = [
-    { name = "img-minio-proxy-down" },
-    { name = "img-minio-down" }
+    { name = "minio-proxy-down" },
+    { name = "rustfs-proxy-down" },
+    { name = "minio-img2webp-down" },
+    { name = "rustfs-img2webp-down" },
+    { name = "minio-down" },
+    { name = "rustfs-down" }
 ]
 
 # ============================================================
 # MinIO
 # ============================================================
-[tasks.img-minio]
+[tasks.minio]
 dependencies = [
-    { name = "img-minio-build" },
-    { name = "img-minio-up" }
+    { name = "minio-build" },
+    { name = "minio-up" }
 ]
 
-[tasks.img-minio-build]
+[tasks.minio-build]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -203,10 +215,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
 '''
 
-[tasks.img-minio-up]
+[tasks.minio-up]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -216,10 +228,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
 '''
 
-[tasks.img-minio-down]
+[tasks.minio-down]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -229,19 +241,67 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio/compose.yaml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio/compose.yaml"
+'''
+
+# ============================================================
+# MinIO 图片转 WebP
+# ============================================================
+[tasks.minio-img2webp]
+dependencies = [
+    { name = "minio-img2webp-build" },
+    { name = "minio-img2webp-up" }
+]
+
+[tasks.minio-img2webp-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
+'''
+
+[tasks.minio-img2webp-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
+'''
+
+[tasks.minio-img2webp-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-img2webp/compose.yaml"
 '''
 
 # ============================================================
 # MinIO 代理
 # ============================================================
-[tasks.img-minio-proxy]
+[tasks.minio-proxy]
 dependencies = [
-    { name = "img-minio-proxy-build" },
-    { name = "img-minio-proxy-up" }
+    { name = "minio-proxy-build" },
+    { name = "minio-proxy-up" }
 ]
 
-[tasks.img-minio-proxy-build]
+[tasks.minio-proxy-build]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -251,10 +311,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
 '''
 
-[tasks.img-minio-proxy-up]
+[tasks.minio-proxy-up]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -264,10 +324,10 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
 '''
 
-[tasks.img-minio-proxy-down]
+[tasks.minio-proxy-down]
 script = '''
 #!@duckscript
 !include_files ./helpers/env.ds ./helpers/docker.ds
@@ -277,7 +337,151 @@ check_env
 ENV_FILE = get_env ENV_FILE
 PROJECT_NAME = get_env PROJECT_NAME
 
-docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/img-minio-proxy/compose.yaml"
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/minio-proxy/compose.yaml"
+'''
+
+# ============================================================
+# RustFS 对象存储
+# ============================================================
+[tasks.rustfs]
+dependencies = [
+    { name = "rustfs-build" },
+    { name = "rustfs-up" }
+]
+
+[tasks.rustfs-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+[tasks.rustfs-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+[tasks.rustfs-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs/compose.yaml"
+'''
+
+# ============================================================
+# RustFS 图片转 WebP
+# ============================================================
+[tasks.rustfs-img2webp]
+dependencies = [
+    { name = "rustfs-img2webp-build" },
+    { name = "rustfs-img2webp-up" }
+]
+
+[tasks.rustfs-img2webp-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
+'''
+
+[tasks.rustfs-img2webp-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
+'''
+
+[tasks.rustfs-img2webp-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-img2webp/compose.yaml"
+'''
+
+# ============================================================
+# RustFS 代理
+# ============================================================
+[tasks.rustfs-proxy]
+dependencies = [
+    { name = "rustfs-proxy-build" },
+    { name = "rustfs-proxy-up" }
+]
+
+[tasks.rustfs-proxy-build]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_build "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
+'''
+
+[tasks.rustfs-proxy-up]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_up "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
+'''
+
+[tasks.rustfs-proxy-down]
+script = '''
+#!@duckscript
+!include_files ./helpers/env.ds ./helpers/docker.ds
+prepare_envvars
+check_env
+
+ENV_FILE = get_env ENV_FILE
+PROJECT_NAME = get_env PROJECT_NAME
+
+docker_down "${ENV_FILE}" "${PROJECT_NAME}" "./services/rustfs-proxy/compose.yaml"
 '''
 
 # ============================================================
