@@ -11,13 +11,14 @@
 ### 迁移前
 
 ```bash
-cargo make img-up
-cargo make minio-img2webp-down
-cargo make rustfs-img2webp-down
+cargo make img-down
+cargo make minio-up
+cargo make rustfs-up
 ```
 
-- `img-up`：启动 MinIO、RustFS 两端，以及 minio-proxy、rustfs-proxy、两个 img2webp。
-- `minio-img2webp-down` / `rustfs-img2webp-down`：停止两个图片转 WebP，避免复制写入触发转换与队列积压。
+- `img-down`：停止全部图片相关服务，从干净状态开始。
+- `minio-up` / `rustfs-up`：只启动 MinIO 与 RustFS 两端对象存储本体，不启动 proxy 与两个 img2webp，避免迁移复制写入触发转换与队列积压。
+- 两个 up 任务会连带启动各自 compose 内的初始化与权限服务，保证存储、桶与服务账号就绪。
 
 ### 执行迁移
 
@@ -32,15 +33,15 @@ cargo make rustfs-img2webp-down
 确认切换后按顺序执行：
 
 ```bash
-cargo make rustfs-img2webp-up
-cargo make minio-down
-cargo make minio-proxy-down
+cargo make img-down
+cargo make rustfs
+cargo make rustfs-img2webp
+cargo make rustfs-proxy
 ```
 
-- `rustfs-img2webp-up`：启动 RustFS 侧图片转 WebP。
-- `minio-down` / `minio-proxy-down`：停止 MinIO 一侧，图片访问改走已启动的 rustfs-proxy。
-
-不要用 `cargo make img-down`，它会连同 RustFS 一起停止。
+- `img-down`：停止全部图片相关服务，包括迁移前启动的两端对象存储。
+- `rustfs` / `rustfs-img2webp` / `rustfs-proxy`：三个任务都包含构建与启动，只重建 RustFS 一侧。img2webp 与 proxy 用本地源码构建，rustfs 本体使用公共镜像。
+- 图片访问改走 rustfs-proxy，MinIO 一侧不再启动。
 
 ## 连接配置
 
