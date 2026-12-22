@@ -1,5 +1,5 @@
 image:
-  minio:
+  s3:
     endpoint: http://rustfs:9000
     key: {{RUSTFS_SVC_KEY}}
     secret: {{RUSTFS_SVC_SECRET}}
