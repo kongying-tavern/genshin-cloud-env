@@ -64,6 +64,15 @@
     ]
   },
   {
+    "task": "minio-stack",
+    "desc": "MinIO Stack: Build & Startup",
+    "children": [
+      { "task": "minio-stack-build", "desc": "MinIO Stack: Build" },
+      { "task": "minio-stack-up", "desc": "MinIO Stack: Startup" },
+      { "task": "minio-stack-down", "desc": "MinIO Stack: Shutdown" }
+    ]
+  },
+  {
     "task": "rustfs",
     "desc": "RustFS: Build & Startup",
     "children": [
@@ -88,6 +97,15 @@
       { "task": "rustfs-proxy-build", "desc": "RustFS Proxy: Build" },
       { "task": "rustfs-proxy-up", "desc": "RustFS Proxy: Startup" },
       { "task": "rustfs-proxy-down", "desc": "RustFS Proxy: Shutdown" }
+    ]
+  },
+  {
+    "task": "rustfs-stack",
+    "desc": "RustFS Stack: Build & Startup",
+    "children": [
+      { "task": "rustfs-stack-build", "desc": "RustFS Stack: Build" },
+      { "task": "rustfs-stack-up", "desc": "RustFS Stack: Startup" },
+      { "task": "rustfs-stack-down", "desc": "RustFS Stack: Shutdown" }
     ]
   }
 ]
