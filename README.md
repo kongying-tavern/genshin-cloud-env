@@ -32,6 +32,17 @@ Windows 下用 `tools/oauth2-generate-jks/oauth2-jks.ps1 generate`。
 口令经环境变量传给 openssl，不出现在命令行。不带参数运行可查看完整选项。
 两个脚本都拒绝覆盖已存在的密钥库文件；要重建，先执行 `remove` 子命令删除旧文件，再 `generate`。`OAUTH2_JKS_PASSWORD` 未设置时 Compose 会直接报错，属于预期的快速失败。
 
+### RustFS 控制台反向代理
+
+`RUSTFS_CONSOLE_PREFIX` 保持默认 `/rustfs/console`。RustFS 1.0.7 只按该前缀改写控制台页面路径，控制台调用的 Admin API 固定在 `/rustfs/admin/v3/`，登录换取临时凭证的 STS 请求发往根路径 `POST /`，且请求签名按原始路径计算，代理不能改写路径。
+
+反向代理按以下规则转发到 `RUSTFS_PORT_CONSOLE` 对应的地址：
+
+- `/rustfs/` 原样转发，目标不带尾 `/`，覆盖页面、静态资源、health 探测与 Admin API。
+- 网站占用根路径时，另将 `POST /` 转发到同一地址供控制台登录，根路径其余请求保持归网站。
+
+本地无需反代，直接用 `http://<主机>:${RUSTFS_PORT_CONSOLE}/rustfs/console/` 打开控制台。
+
 ## 使用
 
 运行 `cargo make` 会显示命令列表并提示选择，各命令的说明也一并列出。带 `-build` / `-up` / `-down` 后缀的任务可单独执行构建、启动或中止阶段。
