@@ -34,13 +34,11 @@ cargo make rustfs-up
 
 ```bash
 cargo make img-down
-cargo make rustfs
-cargo make rustfs-img2webp
-cargo make rustfs-proxy
+cargo make rustfs-stack
 ```
 
 - `img-down`：停止全部图片相关服务，包括迁移前启动的两端对象存储。
-- `rustfs` / `rustfs-img2webp` / `rustfs-proxy`：三个任务都包含构建与启动，只重建 RustFS 一侧。img2webp 与 proxy 用本地源码构建，rustfs 本体使用公共镜像。
+- `rustfs-stack`：按构建、启动两段重建 RustFS 一侧，顺序为存储本体、图片转 WebP、代理。img2webp 与 proxy 用本地源码构建，rustfs 本体使用公共镜像。
 - 图片访问改走 rustfs-proxy，MinIO 一侧不再启动。
 
 ## 连接配置
