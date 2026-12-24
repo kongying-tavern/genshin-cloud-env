@@ -46,7 +46,8 @@ x-rust-env: &rust-env
 
   # ── 会话存储：Kirino 的 PostgreSQL 会话 / 单次凭证存储，走上面的业务连接池 ──
   # 表 rbac_sessions / kirino_subject_versions / oauth_refresh_tokens 由镜像迁移建好。
-  # 镜像 ≥ v0.7.0 才认得该变量；更早的镜像忽略它并按 Redis 实现降级（本编排不再提供 Redis）。
+  # 镜像 ≥ v0.8.0 不再读取任何 REDIS_* 变量；更早的镜像忽略本变量并按 Redis 实现运行
+  # （本编排不提供 Redis，请使用 ≥ v0.8.0 的镜像）。
   SESSION_STORE: ${RUST_SESSION_STORE:-pg}
 
   # ── RustFS（rustfs 栈；与 Java 共用 rustfs-init 创建的上传服务账号）──────

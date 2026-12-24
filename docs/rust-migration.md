@@ -6,10 +6,10 @@
 
 - **拓扑上复用现有栈**：Rust 后端是单进程（容器内监听 8080），同时挂 `gsapi-api`（PostgreSQL）与 `gsapi-img`（RustFS）两个网络，不需要 Nacos、网关与 Redis——鉴权、访问策略、限流、Socket.IO 推送都在进程内，令牌会话落在 PostgreSQL。本仓库新增 `services/api-rust` 编排与 `cargo make app-rust*` 任务。
 - **对象存储对齐 RustFS 布局**（tag `s3/rustfs-migrate-minio-cleanup`）：凭据复用 `rustfs-init` 创建的上传服务账号，公网地址复用 `RUSTFS_PUBLIC_URL_BASE`（`rustfs-proxy`）。编排 include 了 `rustfs` 栈并等待 `rustfs-init` 完成——后端启动期就要检查桶，存储未就绪会降级为「未配置对象存储」且直到重启前上传都失败。
-- **令牌会话落在 PostgreSQL，不需要 Redis**：access / refresh token 的服务端状态（每个 `jti` 一条，每次鉴权都要求它存在，缺失即视为已吊销）由镜像 ≥ v0.7.0 的 `SESSION_STORE=pg` 存进业务库（Kirino 的会话 / 单次凭证存储，表由镜像迁移建好），重启与发版不丢会话，多副本一致。限流与档案缓存用进程内实现。新布局里本就没有 Redis（MinIO 栈删除后 `rustfs-img2webp` 改用磁盘队列），编排不再引入它。
+- **令牌会话落在 PostgreSQL，不需要 Redis**：access / refresh token 的服务端状态（每个 `jti` 一条，每次鉴权都要求它存在，缺失即视为已吊销）由镜像 ≥ v0.8.0 的 `SESSION_STORE=pg` 存进业务库（Kirino 的会话 / 单次凭证存储，表由镜像迁移建好），重启与发版不丢会话，多副本一致。限流与档案缓存用进程内实现。新布局里本就没有 Redis（MinIO 栈删除后 `rustfs-img2webp` 改用磁盘队列），编排不再引入它。
 - **镜像只拉取、不构建**：镜像由 `kongying-tavern/genshin-cloud-rust` 的 CI 推到 GHCR，目标机器只做 `docker pull` + `compose up`（远程机器禁止编译，见该仓库 AGENTS.md 2026-12-17 规则）。
 - **共用同一个库是低风险的**：Rust 的迁移链对 Java 建出的库基本是 no-op（见 §2.1），两套后端可以并行跑在同一个 PostgreSQL 上做预演。
-- **最大的功能缺口是 DSP**：Java `dev-single` 已上线的 **DSP 数据防护** 在 Rust 官方 master 尚未合入（fork PR langyo/genshin-cloud-rust#186 待合）；票据寿命与 access token 的节律问题维护者已有结论（§4.1），Rust 侧需按结论对齐 token 寿命。
+- **最大的功能缺口是 DSP**：Java `dev-single` 已上线的 **DSP 数据防护** 在 Rust 官方 master 尚未合入（fork PR langyo/genshin-cloud-rust#186 待合）；票据寿命与 access token 的节律问题维护者已有结论（§4.1），Rust 侧已按结论把 access token 收回 30 分钟节律（fork PR langyo/genshin-cloud-rust#191，待合）。
 - **上线模型**：先并行预演、再用反代切流、Java 栈保留随时回退（§5）；自动化触发链路为 GHCR 镜像推送 → GitHub Actions 经 SSH 调用本仓库 `tools/deploy-rust/deploy-rust.sh`（§6）。
 
 ## 1. 两套栈的拓扑对照
@@ -116,7 +116,7 @@ Java `dev-single` 已合入（PR #242）并在本仓库模板里预留了配置�
 
 ### 4.2 Token 不互通 —— 切流即全员重新登录
 
-Java 的 token 由 Spring OAuth2 用 JKS 里的 RSA 对签发，声明是 `user_name / userId / authorities / env`，有效期 1800 秒；Rust 的 token 声明是 `sub / jti / iss=genshin-cloud / aud=genshin-map / token_type`，校验时强制 iss / aud，还会查 Redis 会话键。**即使把 JKS 里的 RSA 私钥导出成 PEM 给 Rust，Java 签发的存量 token 在 Rust 侧也验不过**。切流那一刻所有用户（含 refresh token）失效，需要重新登录。这是切流窗口的既定代价，提前公告即可；不要试图为此放宽 Rust 的校验。
+Java 的 token 由 Spring OAuth2 用 JKS 里的 RSA 对签发，声明是 `user_name / userId / authorities / env`，有效期 1800 秒；Rust 的 token 声明是 `sub / jti / iss=genshin-cloud / aud=genshin-map / token_type`，校验时强制 iss / aud，还会查 PostgreSQL 里的会话条目。**即使把 JKS 里的 RSA 私钥导出成 PEM 给 Rust，Java 签发的存量 token 在 Rust 侧也验不过**。切流那一刻所有用户（含 refresh token）失效，需要重新登录。这是切流窗口的既定代价，提前公告即可；不要试图为此放宽 Rust 的校验。
 
 OAuth **客户端**凭据（前端 `VITE_API_AUTH_*`）倒是共用 `oauth_client_details` 表，Rust 只认 `{noop}` 与 `{bcrypt}` 前缀，切流前用上游 `deploy/README.md` 第五节的自查 SQL 看一眼前缀。
 

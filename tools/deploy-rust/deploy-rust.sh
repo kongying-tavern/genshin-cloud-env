@@ -2,7 +2,7 @@
 # ============ Rust 后端非交互部署 ============
 #
 # 供 CI 经 SSH 调用，也可手动执行。只做 docker pull 与 compose up，不在目标机构建。
-# 前置：dataenv / redis / rustfs 栈已在运行（cargo make dataenv redis rustfs）。
+# 前置：dataenv / rustfs 栈已在运行（cargo make dataenv rustfs-stack）。
 #
 # 用法：
 #   tools/deploy-rust/deploy-rust.sh deploy [tag] [--env-file <path>]
