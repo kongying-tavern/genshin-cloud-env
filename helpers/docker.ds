@@ -9,3 +9,25 @@ end
 fn docker_build
     exec docker compose --env-file "${1}" -p "${2}" -f "${3}" build
 end
+
+fn docker_pull
+    # 只拉取指定服务的镜像。$1 env 文件  $2 项目名  $3 compose 文件  $4 服务名
+    exec docker compose --env-file "${1}" -p "${2}" -f "${3}" pull "${4}"
+end
+
+fn docker_run
+    # 一次性任务（--rm，退出即删；--no-deps 不碰 include 进来的数据容器，避免
+    # 因配置差异触发重建）。$1 env 文件  $2 项目名  $3 compose 文件  $4 服务名  $5 命令参数
+    exec docker compose --env-file "${1}" -p "${2}" -f "${3}" run --rm --no-deps "${4}" "${5}"
+end
+
+fn docker_logs
+    # 跟踪指定服务日志。$1 env 文件  $2 项目名  $3 compose 文件  $4 服务名
+    exec docker compose --env-file "${1}" -p "${2}" -f "${3}" logs -f --tail 100 "${4}"
+end
+
+fn docker_down_service
+    # 只停掉并移除指定服务的容器；include 进来的数据环境与其他栈不受影响。
+    # $1 env 文件  $2 项目名  $3 compose 文件  $4 服务名
+    exec docker compose --env-file "${1}" -p "${2}" -f "${3}" down "${4}"
+end
