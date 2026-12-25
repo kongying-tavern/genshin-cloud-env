@@ -9,7 +9,7 @@
 - **令牌会话落在 PostgreSQL，不需要 Redis**：access / refresh token 的服务端状态（每个 `jti` 一条，每次鉴权都要求它存在，缺失即视为已吊销）由镜像 ≥ v0.8.0 的 `SESSION_STORE=pg` 存进业务库（Kirino 的会话 / 单次凭证存储，表由镜像迁移建好），重启与发版不丢会话，多副本一致。限流与档案缓存用进程内实现。新布局里本就没有 Redis（MinIO 栈删除后 `rustfs-img2webp` 改用磁盘队列），编排不再引入它。
 - **镜像只拉取、不构建**：镜像由 `kongying-tavern/genshin-cloud-rust` 的 CI 推到 GHCR，目标机器只做 `docker pull` + `compose up`（远程机器禁止编译，见该仓库 AGENTS.md 2026-12-17 规则）。
 - **共用同一个库是低风险的**：Rust 的迁移链对 Java 建出的库基本是 no-op（见 §2.1），两套后端可以并行跑在同一个 PostgreSQL 上做预演。
-- **最大的功能缺口是 DSP**：Java `dev-single` 已上线的 **DSP 数据防护** 在 Rust 官方 master 尚未合入（fork PR langyo/genshin-cloud-rust#186 待合）；票据寿命与 access token 的节律问题维护者已有结论（§4.1），Rust 侧已按结论把 access token 收回 30 分钟节律（fork PR langyo/genshin-cloud-rust#191，待合）。
+- **DSP 数据防护与 30 分钟 token 节律已在上游**：Java `dev-single` 已上线的 **DSP 数据防护**（fork #186）和 access token 的 30 分钟节律（fork #191）已随 2026-12-25 的上游同步 PR #66 合入 `kongying-tavern/genshin-cloud-rust`。DSP 的票据寿命校准见 §4.1。
 - **上线模型**：先并行预演、再用反代切流、Java 栈保留随时回退（§5）；自动化触发链路为 GHCR 镜像推送 → GitHub Actions 经 SSH 调用本仓库 `tools/deploy-rust/deploy-rust.sh`（§6）。
 
 ## 1. 两套栈的拓扑对照
@@ -42,11 +42,11 @@ Rust 的迁移链（`packages/migration`，sea-orm-migration）对 Java 存量�
 | `m20261023_000001_drop_parent_fk` | `DROP CONSTRAINT IF EXISTS` 四张表的 `parent_id` 自引用外键。迁移文件注释明确：**Java 线上库本来就没有这条约束**，对存量库是 no-op |
 | `m20261129_000001_oauth_client_details` | 按 Java DDL `CREATE TABLE IF NOT EXISTS oauth_client_details`，已有表 no-op |
 
-结论：对线上库跑 `up` 的净效果 ≈ 一张状态表 + 两个索引。仍然遵守纪律：**先 `pg_dump` 并记录基线行数，先用 `cargo make app-rust-migrate-status` 只读看一眼**，再执行 `app-rust-migrate`。迁移任务用的是镜像内的 `_migration` 二进制——官方 master 的 Dockerfile 目前只打包 `_router`，需等 fork PR langyo/genshin-cloud-rust#185（迁移二进制 + 部署触发）合入出镜像后才能用。
+结论：对线上库跑 `up` 的净效果 ≈ 一张状态表 + 两个索引。仍然遵守纪律：**先 `pg_dump` 并记录基线行数，先用 `cargo make app-rust-migrate-status` 只读看一眼**，再执行 `app-rust-migrate`。迁移任务用的是镜像内的 `_migration` 二进制（上游 #66 / fork #185 起与 `_router` 一起打包），可直接用。
 
 ### 2.2 令牌会话（dataenv 栈的 PostgreSQL，`SESSION_STORE=pg`）
 
-Rust 把 access / refresh token 的服务端状态放在 PostgreSQL：**每次鉴权都要求该 `jti` 的会话行存在，行明确不存在即判定为已吊销**，登出 / 踢出 / 改密 / 刷新轮换都靠删行（或推进 subject 的版本锚点）生效。实现是 Kirino 的 `PersistentSessionStore` / `DbConsumableStore`（走 sea-orm 的同一个 sqlx 连接池）：access 会话是 `rbac_sessions` 的一行，refresh 会话是 `oauth_refresh_tokens` 里的单次凭证（原子认领 = 一条 `DELETE … RETURNING`），`kirino_subject_versions` 是撤销全部的版本锚点。三张表由镜像内的迁移建在业务 schema；镜像启动期的 `ensure_schema` 只是幂等预热。
+Rust 把 access / refresh token 的服务端状态放在 PostgreSQL：**每次鉴权都要求该 `jti` 的会话行存在，行明确不存在即判定为已吊销**，登出 / 踢出 / 改密 / 刷新轮换都靠删行（或推进 subject 的版本锚点）生效。实现是 Kirino 的 `PersistentSessionStore` / `DbConsumableStore`（走 sea-orm 的同一个 sqlx 连接池）：access 会话是 `rbac_sessions` 的一行，refresh 会话是 `oauth_refresh_tokens` 里的单次凭证（原子认领 = 一条 `DELETE … RETURNING`），`kirino_subject_versions` 是撤销全部的版本锚点。三张表由镜像内的迁移建在业务 schema；镜像启动期只探测 `information_schema`，缺表才用同一份 `session_tables_ddl` 幂等补建（迁移已建表时不再发 DDL）。
 
 - 编排固定 `SESSION_STORE=pg`（`RUST_SESSION_STORE` 可改）：PG 本就是必需组件，会话存储不可达即 fail-closed，没有「降级为不查会话」的模式。
 - **不需要 Redis，也不需要额外持久化配置**：会话随业务库一起备份 / 恢复，重启与发版不丢会话，多副本天然一致。
@@ -86,7 +86,7 @@ Nacos（配置中心 + 服务发现）与 Spring Cloud Gateway。网关承担的
 | `image.s3.bucket` | 固定 `images` | Rust 代码里硬编码；`RUSTFS_BUCKET_IMAGE` 保持 `images` |
 | OAuth2 JKS（`oauth2.jks`，RSA 对 + kid） | `JWT_SECRET`（HS256）或 `JWT_RSA_PRIVATE_KEY_PEM`（RS256） | **密钥体系不同，token 不互通**（§4.2） |
 | 网关 `env` 校验 / `JwtAccessToken.env` | `APP_ENV` | 登录响应 `env` 字段；生产填 `prod` |
-| `dsp.*`（`application-dsp.yml`） | `DSP_*` 同名变量 | 编排已透传，等 Rust DSP 落地即生效（§4.1） |
+| `dsp.*`（`application-dsp.yml`） | `DSP_*` 同名变量 | 编排已透传；Rust DSP 已随上游 #66 合入（§4.1） |
 | 网关 `passFilter` 匿名 WS | `WS_AUTH_REQUIRED`（默认 true）、`WS_SOCKETIO_PATH=/ws` | §4.3 |
 | — | `TRUST_PROXY_HEADERS` | nginx 反代后必须 true，否则访问策略拿到反代地址 |
 | — | `CORS_ALLOW_ORIGIN` | Java 没有 CORS 配置（同源 / 反代部署）；Rust 默认同样不发 |
@@ -100,11 +100,11 @@ Nacos（配置中心 + 服务发现）与 Spring Cloud Gateway。网关承担的
 
 按对切流的影响排序。
 
-### 4.1 DSP 数据防护 —— 阻塞项
+### 4.1 DSP 数据防护（已合入）
 
-Java `dev-single` 已合入（PR #242）并在本仓库模板里预留了配置：登录 / 刷新成功时给白名单角色（`ADMIN / MAP_MANAGER / MAP_BETA`）下发两个 HMAC-SHA256 签名 Cookie（`{prefix}Payload=uid=<uid>&exp=<exp>` 与 `{prefix}Sign=<hex>`），CDN 边缘函数据此放行受保护资源，再把校验结论用回流密钥签名回调 `POST /dsp/verify` 复核。**Rust 官方 master 目前没有 DSP 代码**——切流后管理员拿不到 DSP 凭证，受保护资源会被边缘拒绝。现状：fork PR langyo/genshin-cloud-rust#186 已逐字节移植，待合入官方 master 后随镜像发布；本仓库的 `services/api-rust` 编排已把 `.env` 里的 `DSP_*` 原样透传，镜像支持后无需再改编排。`DSP_SIGNING_SECRET_KEY` 留空即关闭（`/dsp/verify` 404、不下发），非空则启动期逐项校验、任一不合法拒绝启动。
+Java `dev-single` 已合入（PR #242）并在本仓库模板里预留了配置：登录 / 刷新成功时给白名单角色（`ADMIN / MAP_MANAGER / MAP_BETA`）下发两个 HMAC-SHA256 签名 Cookie（`{prefix}Payload=uid=<uid>&exp=<exp>` 与 `{prefix}Sign=<hex>`），CDN 边缘函数据此放行受保护资源，再把校验结论用回流密钥签名回调 `POST /dsp/verify` 复核。**Rust 官方 master 自 2026-12-25 起已有 DSP 代码**（上游同步 PR #66 / fork #186 的逐字节移植）；本仓库的 `services/api-rust` 编排已把 `.env` 里的 `DSP_*` 原样透传，无需再改编排。`DSP_SIGNING_SECRET_KEY` 留空即关闭（`/dsp/verify` 404、不下发），非空则启动期逐项校验、任一不合法拒绝启动。
 
-移植规格（协议逐字节对齐，Rust 侧分支 `feat/dsp`）：
+移植规格（协议逐字节对齐，上游 #66 起的 Rust 实现）：
 
 - 载荷规范形态 `uid=<1..16 位>&exp=<1..12 位>`，整串匹配；uid ≤ 2^53-1，exp < 10^11（拦「秒写成毫秒」）。
 - 第一段签名 `Sign = hex(HMAC-SHA256(DSP_SIGNING_SECRET_KEY, payload))`；第二段（边缘回流）待签串 `payload + "\n" + timestamp 原文`，密钥按 `kid mod 槽位数` 取 `DSP_EDGE_TOKENS` 对应项；签名常量时间比较，形态必须 64 位小写 hex。
@@ -112,7 +112,7 @@ Java `dev-single` 已合入（PR #242）并在本仓库模板里预留了配置�
 - 启用开关：`DSP_SIGNING_SECRET_KEY` 非空即启用，启动期校验全部 `DSP_*`（密钥 ≥ 32 字节、槽位互不重复且不等于签发密钥、角色 code 真实存在、RFC 4231 自检），任一不合法拒绝启动；留空 = 关闭（`/dsp/verify` 404，不下发 Cookie）。
 - 签发失败只记 warn，不影响登录；签发成功写一条 `DSP_ISSUE` 操作日志（含 sign / exp / traceTag）。
 
-**票据寿命与 access token 的节律——维护者已拍板（2026-12-24）**：DSP 的设计前提是「凭证寿命 ≥ access_token 有效期」，否则凭证先过期、token 还活着，前端收不到 401 就不会刷新，用户卡在边缘 403。Java 的 access token 为 1800 秒，本仓库 `.env` 里 `DSP_SIGNING_EXPIRY_SECONDS=1830` 即按此校准。维护者明确：**短寿命是刻意的场景设计，DSP 就是要随令牌刷新而刷新**。因此对齐方向不是把 DSP 放大到 Rust 当前的 15 天 token，而是 **Rust 后端把 access token 有效期收回 Java 的 30 分钟节律**（`EXPIRED_APPEND_DURATION`，上游 `feat/dsp` 分支 `.env.example` 里「DSP 放大到 1,296,000 秒」的说明以本结论为准）。这项改动在 genshin-cloud-rust 侧尚未完成，开 DSP 切流前必须落地；共享 `.env` 的 `DSP_SIGNING_EXPIRY_SECONDS` 对两端保持同一值即可。
+**票据寿命与 access token 的节律——维护者已拍板（2026-12-24），并已落地**：DSP 的设计前提是「凭证寿命 ≥ access_token 有效期」，否则凭证先过期、token 还活着，前端收不到 401 就不会刷新，用户卡在边缘 403。Java 的 access token 为 1800 秒，本仓库 `.env` 里 `DSP_SIGNING_EXPIRY_SECONDS=1830` 即按此校准。维护者明确：**短寿命是刻意的场景设计，DSP 就是要随令牌刷新而刷新**；Rust 的 access token 已据此（上游 #66 / fork #191）从 15 天收回 30 分钟（`EXPIRED_APPEND_DURATION`，`expires_in` 1800），`.env.example` 的 `DSP_SIGNING_EXPIRY_SECONDS` 示例也改回 1830。共享 `.env` 的 `DSP_SIGNING_EXPIRY_SECONDS` 对两端保持同一值即可。
 
 ### 4.2 Token 不互通 —— 切流即全员重新登录
 
@@ -188,7 +188,7 @@ Java 栈继续在 `11080` 服务，Rust 在 `11082` 独立跑。用测试账号�
 目标：镜像发布后**自动**把指定版本拉到目标机器并重建 `${PROJECT_NAME}-api-rust`，且目标机器只做 pull / up，不编译。
 
 ```
-genshin-cloud-rust master 合并 / 打 tag
+genshin-cloud-rust 发布 `v*` tag（GitHub Release）
         │  .github/workflows/docker.yml（Build image → GHCR latest + sha-xxxx / X.Y.Z）
         ▼
 .github/workflows/deploy.yml（workflow_call / workflow_dispatch / repository_dispatch）
@@ -198,7 +198,7 @@ genshin-cloud-rust master 合并 / 打 tag
           tools/deploy-rust/deploy-rust.sh deploy sha-xxxx   # pull → 比对 digest → up -d --no-deps → 等健康
 ```
 
-- **触发开关**：上游仓库变量 `DEPLOY_AUTO=true` 时 master 推送自动串联 deploy；否则只发镜像。手动触发 / 回滚：`gh workflow run deploy.yml -f image_tag=sha-xxxxx`（任何已发布的 tag）。部署工作流本身在上游 fork PR langyo/genshin-cloud-rust#185 里，尚未合入。
+- **触发开关**：上游仓库变量 `DEPLOY_AUTO=true` 时，`v*` tag 推送（GitHub Release）自动串联 deploy；master 推送只发镜像、不上线。手动触发 / 回滚：`gh workflow run deploy.yml -f image_tag=sha-xxxxx`（任何已发布的 tag）。部署工作流已合入官方 master（上游 #66 / fork #185）。
 - **需要的 secrets**（放在 GitHub Environment `production`）：`DEPLOY_HOST`、`DEPLOY_USER`、`DEPLOY_PORT`（可选）、`DEPLOY_SSH_KEY`（私钥）、`DEPLOY_SSH_KNOWN_HOSTS`（可选，缺省 accept-new）、`DEPLOY_ENV_DIR`（本仓库在目标机器上的路径）。资源到位后填入即可，工作流在缺 `DEPLOY_HOST` 时直接报错退出。
 - **`deploy-rust.sh` 的行为**：无参数或 `--help` 只打印用法；`deploy [tag]` 先校验 `${PROJECT_NAME}-postgres` / `-rustfs` 在运行 → 可选 `RUST_DEPLOY_BACKUP_DIR` 触发 `pg_dump` → `compose pull` → 镜像 digest 未变且健康则跳过 → `up -d --no-deps --force-recreate api-rust` → 等健康检查（默认 120 秒），失败打印最近 50 行日志并以非零退出。配置文件用 `--env-file` 指定，缺省 `.env`。
 - **迁移不自动跑**：schema 变更走显式的 `cargo make app-rust-migrate`（先 `pg_dump`），避免「发版即改库」。
